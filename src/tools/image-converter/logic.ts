@@ -1,4 +1,5 @@
 /** Pure logic for the image converter: no DOM, so it can be unit tested. */
+import type { TransparencyMode, TransparencyOptions } from './transparency'
 
 export type OutputFormat = 'keep' | 'jpeg' | 'png' | 'webp' | 'avif' | 'ico'
 export type EncodableFormat = Exclude<OutputFormat, 'keep'>
@@ -48,6 +49,16 @@ export interface AdvancedImageOptions {
   /** Blur radius in px */
   blur: number
   smoothing: Smoothing
+  /** Make the background (or everything but it) transparent, by colour */
+  transparency: TransparencyMode
+  keyAuto: boolean
+  keyColor: string
+  keyTolerance: number
+  keySoftness: number
+  keyConnected: boolean
+  keyCleanEdges: boolean
+  /** Opacity of the whole image, 0-100 */
+  opacity: number
   watermarkText: string
   watermarkAnchor: Anchor
   /** Text height as % of the image's shorter side */
@@ -100,6 +111,14 @@ export const DEFAULT_IMAGE_ADVANCED: AdvancedImageOptions = {
   saturation: 100,
   blur: 0,
   smoothing: 'high',
+  transparency: 'off',
+  keyAuto: true,
+  keyColor: '#ffffff',
+  keyTolerance: 10,
+  keySoftness: 8,
+  keyConnected: true,
+  keyCleanEdges: true,
+  opacity: 100,
   watermarkText: '',
   watermarkAnchor: 'bottom-right',
   watermarkSize: 4,
@@ -413,6 +432,8 @@ export function countImageAdvanced(a: AdvancedImageOptions): number {
   const d = DEFAULT_IMAGE_ADVANCED
   let n = 0
   for (const key of Object.keys(d) as (keyof AdvancedImageOptions)[]) {
+    // The colour settings only count while transparency is on
+    if (key.startsWith('key')) continue
     if (key === 'icoSizes' || key === 'smoothing') {
       if (a[key] !== d[key]) n++
       continue
@@ -480,4 +501,23 @@ export function jpegWithoutOrientation(bytes: Uint8Array): Uint8Array | null {
     i += 2 + len
   }
   return null
+}
+
+/** The transparency settings in the shape applyTransparency takes */
+export function transparencyOptions(a: AdvancedImageOptions): TransparencyOptions {
+  return {
+    mode: a.transparency,
+    keyAuto: a.keyAuto,
+    keyColor: a.keyColor,
+    tolerance: a.keyTolerance,
+    softness: a.keySoftness,
+    connectedOnly: a.keyConnected,
+    cleanEdges: a.keyCleanEdges,
+    opacity: a.opacity,
+  }
+}
+
+/** Whether any setting asks for transparent pixels */
+export function wantsTransparency(a: AdvancedImageOptions): boolean {
+  return a.transparency !== 'off' || a.opacity < 100
 }

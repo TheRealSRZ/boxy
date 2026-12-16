@@ -197,7 +197,11 @@ export default function ImageConverter() {
             {tab === 'basic' ? (
               <Options options={options} onChange={setOptions} support={support} />
             ) : (
-              <AdvancedOptions options={options} onChange={setOptions} />
+              <AdvancedOptions
+                options={options}
+                onChange={setOptions}
+                inputKinds={items.map((i) => inputKind(i.file.name, i.file.type))}
+              />
             )}
           </div>
         </section>
