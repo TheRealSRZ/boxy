@@ -1,4 +1,5 @@
 import type { Decoded } from './decode'
+import { applyTransparency } from './transparency'
 import {
   cssFilter,
   encodeIco,
@@ -9,6 +10,8 @@ import {
   parseSizeList,
   plan,
   resolveFormat,
+  transparencyOptions,
+  wantsTransparency,
   watermarkLayout,
   type EncodableFormat,
   type ImageOptions,
@@ -179,6 +182,20 @@ export function render(
   if (filter !== 'none') ctx.filter = filter
   ctx.drawImage(img, src.x, src.y, src.w, src.h, dst.x, dst.y, dst.w, dst.h)
   ctx.filter = 'none'
+
+  // Transparency works on the picture's own pixels, not on padding around it.
+  // JPG can't store it, so it's skipped there.
+  if (alpha && wantsTransparency(a)) {
+    const x = Math.max(0, Math.round(dst.x))
+    const y = Math.max(0, Math.round(dst.y))
+    const w = Math.min(outW - x, Math.round(dst.w))
+    const h = Math.min(outH - y, Math.round(dst.h))
+    if (w > 0 && h > 0) {
+      const pixels = ctx.getImageData(x, y, w, h)
+      applyTransparency(pixels.data, w, h, transparencyOptions(a))
+      ctx.putImageData(pixels, x, y)
+    }
+  }
 
   const text = a.watermarkText.trim()
   if (text) {

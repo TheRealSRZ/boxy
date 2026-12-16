@@ -10,14 +10,19 @@ import {
   type Anchor,
   type FitMode,
   type ImageOptions,
+  type InputKind,
   type Rotation,
   type Smoothing,
+  resolveFormat,
 } from './logic'
 import { imagePresets } from './presets'
+import type { TransparencyMode } from './transparency'
 
 interface Props {
   options: ImageOptions
   onChange: (next: ImageOptions) => void
+  /** Kinds of the files added, to tell whether "same as input" can be transparent */
+  inputKinds: InputKind[]
 }
 
 const ANCHORS: Anchor[] = [
@@ -38,6 +43,22 @@ const FITS: { id: FitMode; label: string; note: string }[] = [
   { id: 'pad', label: 'Fit and pad', note: 'Exactly the box, bars added' },
   { id: 'stretch', label: 'Stretch', note: 'Exactly the box, shape changes' },
 ]
+
+const TRANSPARENCY: { id: TransparencyMode; label: string; note: string }[] = [
+  { id: 'off', label: 'Off', note: 'Keep every pixel solid' },
+  { id: 'background', label: 'Remove background', note: 'Background becomes see-through' },
+  { id: 'foreground', label: 'Remove foreground', note: 'Keep only the background' },
+]
+
+/** Chrome and Edge can pick any colour on screen */
+interface EyeDropperApi {
+  open: () => Promise<{ sRGBHex: string }>
+}
+declare global {
+  interface Window {
+    EyeDropper?: new () => EyeDropperApi
+  }
+}
 
 const NAME_TOKENS = [
   { token: '{name}', label: 'Original name' },
@@ -126,7 +147,7 @@ function Slider({
   )
 }
 
-export function AdvancedOptions({ options, onChange }: Props) {
+export function AdvancedOptions({ options, onChange, inputKinds }: Props) {
   const adv = options.advanced
   const nameRef = useRef<HTMLInputElement>(null)
   const set = <K extends keyof Adv>(key: K, value: Adv[K]) =>
@@ -140,6 +161,22 @@ export function AdvancedOptions({ options, onChange }: Props) {
   const fitting = options.resize === 'fit'
   const lossyOut = options.format === 'keep' || FORMATS[options.format].lossy
   const widths = parseSizeList(adv.extraWidths)
+  // Can the output hold transparency? "Same as input" keeps JPGs as JPG
+  const canBeTransparent =
+    options.format === 'keep'
+      ? !inputKinds.every((k) => resolveFormat('keep', k, () => true) === 'jpeg')
+      : FORMATS[options.format].alpha
+  const eyeDropper = typeof window !== 'undefined' && 'EyeDropper' in window
+
+  async function pickFromScreen() {
+    if (!window.EyeDropper) return
+    try {
+      const { sRGBHex } = await new window.EyeDropper().open()
+      set('keyColor', sRGBHex)
+    } catch {
+      // The user pressed Escape
+    }
+  }
 
   function insertToken(token: string) {
     const el = nameRef.current
@@ -379,6 +416,144 @@ export function AdvancedOptions({ options, onChange }: Props) {
           'sepia',
           'invert',
           'smoothing',
+        ])}
+      </Section>
+
+      <Section
+        title="Transparency"
+        description="Make a plain background see-through, or keep only the background. Works best on logos, icons, product shots and screenshots."
+      >
+        <div className="sm:col-span-2">
+          <div
+            role="radiogroup"
+            aria-label="Transparency"
+            className="grid grid-cols-1 gap-2 sm:grid-cols-3"
+          >
+            {TRANSPARENCY.map((t) => (
+              <label
+                key={t.id}
+                className={[
+                  'flex cursor-pointer flex-col rounded-md border px-3 py-2 text-sm',
+                  'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-1 has-[:focus-visible]:outline-blue-600',
+                  adv.transparency === t.id
+                    ? 'border-blue-600 bg-blue-50 dark:bg-blue-950/40'
+                    : 'border-zinc-300 hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-800/60',
+                ].join(' ')}
+              >
+                <input
+                  type="radio"
+                  className="sr-only"
+                  name="image-transparency"
+                  value={t.id}
+                  checked={adv.transparency === t.id}
+                  onChange={() => set('transparency', t.id)}
+                />
+                <span className="font-medium">{t.label}</span>
+                <span className="text-xs text-zinc-500">{t.note}</span>
+              </label>
+            ))}
+          </div>
+        </div>
+        {!canBeTransparent && (adv.transparency !== 'off' || adv.opacity < 100) && (
+          <div
+            role="status"
+            className="flex flex-wrap items-center gap-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm sm:col-span-2 dark:border-amber-800 dark:bg-amber-950/30"
+          >
+            <span className="flex-1">
+              JPG can't be see-through, so transparency is skipped for JPG files. Save as PNG, WebP,
+              AVIF or ICO instead.
+            </span>
+            <button
+              type="button"
+              className={smallButton}
+              onClick={() => onChange({ ...options, format: 'png' })}
+            >
+              Switch to PNG
+            </button>
+          </div>
+        )}
+        {adv.transparency !== 'off' && (
+          <>
+            <div className="space-y-2">
+              <Check
+                label="Find the background colour from the edges"
+                checked={adv.keyAuto}
+                onChange={(v) => set('keyAuto', v)}
+              />
+              {!adv.keyAuto && (
+                <Field label="Background colour to remove">
+                  {(id) => (
+                    <div className="flex items-center gap-2">
+                      <input
+                        id={id}
+                        type="color"
+                        value={adv.keyColor}
+                        onChange={(e) => set('keyColor', e.target.value)}
+                        className="h-8 w-12 cursor-pointer rounded border border-zinc-300 bg-transparent dark:border-zinc-700"
+                      />
+                      <span className="font-mono text-xs text-zinc-500">{adv.keyColor}</span>
+                      {eyeDropper && (
+                        <button type="button" className={smallButton} onClick={pickFromScreen}>
+                          Pick from screen
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </Field>
+              )}
+            </div>
+            <div className="space-y-2">
+              <Check
+                label="Only areas touching the edges"
+                checked={adv.keyConnected}
+                onChange={(v) => set('keyConnected', v)}
+              />
+              <p className="pl-6 text-xs text-zinc-500">
+                Keeps the same colour inside the subject, like white eyes or the inside of letters.
+              </p>
+              {adv.transparency === 'background' && (
+                <Check
+                  label="Clean colour fringes on the edges"
+                  checked={adv.keyCleanEdges}
+                  onChange={(v) => set('keyCleanEdges', v)}
+                />
+              )}
+            </div>
+            <Slider
+              label="Tolerance"
+              value={adv.keyTolerance}
+              min={0}
+              max={60}
+              onChange={(v) => set('keyTolerance', v)}
+              hint="Raise it if some background is left; lower it if the subject gets holes."
+            />
+            <Slider
+              label="Edge softness"
+              value={adv.keySoftness}
+              min={0}
+              max={40}
+              onChange={(v) => set('keySoftness', v)}
+              hint="Fades the edges so they don't look jagged."
+            />
+          </>
+        )}
+        <Slider
+          label="Whole-image opacity"
+          value={adv.opacity}
+          min={0}
+          max={100}
+          onChange={(v) => set('opacity', v)}
+          hint="Lower it to make the entire picture see-through, for overlays."
+        />
+        {resetLink([
+          'transparency',
+          'keyAuto',
+          'keyColor',
+          'keyTolerance',
+          'keySoftness',
+          'keyConnected',
+          'keyCleanEdges',
+          'opacity',
         ])}
       </Section>
 
