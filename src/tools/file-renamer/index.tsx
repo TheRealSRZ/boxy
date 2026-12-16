@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { DownloadButton } from '../../components/DownloadButton'
 import { DropZone } from '../../components/DropZone'
 import { FileList } from '../../components/FileList'
 import { ProgressBar } from '../../components/ProgressBar'
+import { SettingsTabs, type SettingsTab } from '../../components/SettingsTabs'
 import { canRenameInFolder, pickFolder, renameInFolder, type FolderContents } from './folder'
 import { AdvancedOptions } from './AdvancedOptions'
 import {
@@ -29,7 +30,7 @@ export default function FileRenamer() {
   const [options, setOptions] = useState<RenameOptions>(DEFAULT_OPTIONS)
   const folderSupported = canRenameInFolder()
 
-  const [tab, setTab] = useState<'basic' | 'advanced'>('basic')
+  const [tab, setTab] = useState<SettingsTab>('basic')
   const [meta, setMeta] = useState<Map<File, FileMeta>>(() => new Map())
   const [reading, setReading] = useState<{ done: number; total: number } | null>(null)
 
@@ -184,7 +185,12 @@ export default function FileRenamer() {
               Reset rules
             </button>
           </div>
-          <Tabs tab={tab} onChange={setTab} advancedCount={advancedCount} />
+          <SettingsTabs
+            tab={tab}
+            onChange={setTab}
+            advancedCount={advancedCount}
+            idPrefix="renamer"
+          />
           {result.regexError && (
             <p role="alert" className="text-sm text-red-700 dark:text-red-400">
               A regular expression isn't valid, so nothing will be renamed: {result.regexError}
@@ -329,71 +335,5 @@ function FolderSave({
         </button>
       )}
     </section>
-  )
-}
-
-function Tabs({
-  tab,
-  onChange,
-  advancedCount,
-}: {
-  tab: 'basic' | 'advanced'
-  onChange: (t: 'basic' | 'advanced') => void
-  advancedCount: number
-}) {
-  const refs = useRef<Record<string, HTMLButtonElement | null>>({})
-  const tabs = [
-    { id: 'basic' as const, label: 'Basic' },
-    {
-      id: 'advanced' as const,
-      label: 'Advanced',
-      badge: advancedCount > 0 ? `${advancedCount} on` : undefined,
-    },
-  ]
-
-  function onKey(e: KeyboardEvent) {
-    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
-    e.preventDefault()
-    const next = tab === 'basic' ? 'advanced' : 'basic'
-    onChange(next)
-    refs.current[next]?.focus()
-  }
-
-  return (
-    <div
-      role="tablist"
-      aria-label="Rename settings"
-      onKeyDown={onKey}
-      className="flex gap-1 border-b border-zinc-200 dark:border-zinc-800"
-    >
-      {tabs.map((t) => (
-        <button
-          key={t.id}
-          ref={(el) => {
-            refs.current[t.id] = el
-          }}
-          type="button"
-          role="tab"
-          id={`renamer-tab-${t.id}`}
-          aria-selected={tab === t.id}
-          aria-controls={`renamer-panel-${t.id}`}
-          tabIndex={tab === t.id ? 0 : -1}
-          onClick={() => onChange(t.id)}
-          className={[
-            '-mb-px inline-flex items-center gap-2 border-b-2 px-3 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-blue-600',
-            tab === t.id
-              ? 'border-blue-600 text-zinc-900 dark:text-zinc-100'
-              : 'border-transparent text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100',
-          ].join(' ')}
-        >
-          {t.label}
-          {t.badge && (
-            <span className="rounded-full bg-blue-100 px-1.5 py-0.5 text-xs text-blue-800 dark:bg-blue-950 dark:text-blue-300">
-              {t.badge}
-            </span>
-          )}
-        </button>
-      ))}
-    </div>
   )
 }

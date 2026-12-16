@@ -32,9 +32,11 @@ export const tools: Tool[] = [
   {
     id: 'image-converter',
     name: 'Image converter',
-    description: 'Convert between PNG, JPG and WebP, with resize and quality.',
+    description:
+      'Convert photos to WebP, JPG, PNG, AVIF or icons. Resize, crop, compress and watermark in bulk.',
     milestone: 'M2',
-    status: 'planned',
+    status: 'ready',
+    load: () => import('../tools/image-converter'),
   },
   {
     id: 'pdf-tools',

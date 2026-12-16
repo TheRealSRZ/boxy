@@ -7,16 +7,16 @@ Your files never leave your device: no uploads, no accounts, no tracking.
 
 ## Tools
 
-| Tool                              | What it does                                                            | Status  |
-| --------------------------------- | ----------------------------------------------------------------------- | ------- |
-| File renamer                      | Rename one file or a whole batch with patterns, numbering, find/replace | Planned |
-| Image converter                   | PNG, JPG, WebP, with resize and quality                                 | Planned |
-| PDF tools                         | Merge, split, images to PDF, PDF to images                              | Planned |
-| Audio/video converter             | Convert between common formats with ffmpeg.wasm                         | Planned |
-| Audio clip editor                 | Trim, fade and export a clip from a waveform                            | Planned |
-| DOCX to PDF                       | Convert Word documents to PDF                                           | Planned |
-| PDF to DOCX                       | Extract a PDF's text into an editable Word file                         | Planned |
-| yt-dlp command builder (optional) | Builds the right yt-dlp command for your OS; downloads nothing itself   | Planned |
+| Tool                              | What it does                                                                           | Status  |
+| --------------------------------- | -------------------------------------------------------------------------------------- | ------- |
+| File renamer                      | Rename one file or a whole batch with patterns, numbering, find/replace                | Ready   |
+| Image converter                   | To WebP, JPG, PNG, AVIF or ICO, from HEIC, TIFF, SVG and more; resize, crop, watermark | Ready   |
+| PDF tools                         | Merge, split, images to PDF, PDF to images                                             | Planned |
+| Audio/video converter             | Convert between common formats with ffmpeg.wasm                                        | Planned |
+| Audio clip editor                 | Trim, fade and export a clip from a waveform                                           | Planned |
+| DOCX to PDF                       | Convert Word documents to PDF                                                          | Planned |
+| PDF to DOCX                       | Extract a PDF's text into an editable Word file                                        | Planned |
+| yt-dlp command builder (optional) | Builds the right yt-dlp command for your OS; downloads nothing itself                  | Planned |
 
 ## Privacy
 

@@ -7,8 +7,8 @@ import type {
   RenameOptions,
   SortOrder,
 } from './logic'
-import { inputClass, num } from './styles'
-import { Field, Section } from './ui'
+import { inputClass, num } from '../../lib/formStyles'
+import { Field, Section } from '../../components/Form'
 
 interface Props {
   options: RenameOptions

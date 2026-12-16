@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { downloadBlob } from '../../lib/download'
 import {
   DEFAULT_ADVANCED,
@@ -13,9 +12,10 @@ import {
   type RenameRow,
   type SeparatorStyle,
 } from './logic'
-import { deletePreset, loadPresets, savePreset, type Preset } from './presets'
-import { inputClass, num, smallButton } from './styles'
-import { Check, Field, Section } from './ui'
+import { renamerPresets } from './presets'
+import { PresetsPanel } from '../../components/PresetsPanel'
+import { inputClass, num, smallButton } from '../../lib/formStyles'
+import { Check, Field, Section } from '../../components/Form'
 
 interface Props {
   options: RenameOptions
@@ -487,76 +487,14 @@ function Presets({
   onLoad: (o: RenameOptions) => void
   rows: RenameRow[]
 }) {
-  const [presets, setPresets] = useState<Preset[]>(loadPresets)
-  const [name, setName] = useState('')
-  const [note, setNote] = useState<string | null>(null)
-
   return (
-    <fieldset className="rounded-lg border border-zinc-200 p-4 dark:border-zinc-800">
-      <legend className="px-1 text-sm font-semibold">Presets and records</legend>
-      <p className="-mt-1 mb-3 text-xs text-zinc-500">
-        Presets save every rule, basic and advanced, in this browser.
-      </p>
-      <form
-        className="flex gap-2"
-        onSubmit={(e) => {
-          e.preventDefault()
-          if (!name.trim()) return
-          setPresets(savePreset(name.trim(), options))
-          setNote(`Saved "${name.trim()}".`)
-          setName('')
-        }}
-      >
-        <input
-          aria-label="Preset name"
-          placeholder="Preset name"
-          className={inputClass}
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-        />
-        <button
-          type="submit"
-          className={`${smallButton} shrink-0 whitespace-nowrap`}
-          disabled={!name.trim()}
-        >
-          Save preset
-        </button>
-      </form>
-      {presets.length > 0 && (
-        <ul className="mt-3 divide-y divide-zinc-200 rounded-md border border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
-          {presets.map((p) => (
-            <li key={p.name} className="flex items-center gap-2 px-3 py-1.5 text-sm">
-              <span className="min-w-0 flex-1 truncate">{p.name}</span>
-              <button
-                type="button"
-                className={smallButton}
-                onClick={() => {
-                  onLoad(p.options)
-                  setNote(`Loaded "${p.name}".`)
-                }}
-              >
-                Load
-              </button>
-              <button
-                type="button"
-                className={smallButton}
-                aria-label={`Delete preset ${p.name}`}
-                onClick={() => {
-                  setPresets(deletePreset(p.name))
-                  setNote(`Deleted "${p.name}".`)
-                }}
-              >
-                Delete
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      {note && (
-        <p role="status" className="mt-2 text-xs text-zinc-500">
-          {note}
-        </p>
-      )}
+    <PresetsPanel
+      store={renamerPresets}
+      options={options}
+      onLoad={onLoad}
+      title="Presets and records"
+      description="Presets save every rule, basic and advanced, in this browser."
+    >
       <button
         type="button"
         className={`${smallButton} mt-3`}
@@ -570,6 +508,6 @@ function Presets({
       >
         Download old and new names (CSV)
       </button>
-    </fieldset>
+    </PresetsPanel>
   )
 }
