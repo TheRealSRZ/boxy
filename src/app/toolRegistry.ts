@@ -26,7 +26,8 @@ export const tools: Tool[] = [
     name: 'File renamer',
     description: 'Rename one file or a whole batch with find/replace, numbering and dates.',
     milestone: 'M1',
-    status: 'planned',
+    status: 'ready',
+    load: () => import('../tools/file-renamer'),
   },
   {
     id: 'image-converter',
