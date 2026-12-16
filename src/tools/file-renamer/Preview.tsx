@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { ProgressBar } from '../../components/ProgressBar'
 import type { Issue, RenameRow } from './logic'
 
 const ISSUE_TEXT: Record<Issue, string> = {
@@ -13,9 +14,19 @@ const LIMIT = 500
  * Before → after list. Sits in a sticky sidebar on wide screens, so it stays in
  * view while the rules are edited. `footer` holds the save button.
  */
-export function Preview({ rows, footer }: { rows: RenameRow[]; footer?: ReactNode }) {
+export function Preview({
+  rows,
+  footer,
+  reading,
+}: {
+  rows: RenameRow[]
+  footer?: ReactNode
+  /** Progress while hashes or photo dates are being read */
+  reading?: { done: number; total: number } | null
+}) {
   const changed = rows.filter((r) => r.changed).length
   const problems = rows.filter((r) => r.issues.length > 0).length
+  const skipped = rows.filter((r) => r.skipped).length
 
   return (
     <section
@@ -34,7 +45,16 @@ export function Preview({ rows, footer }: { rows: RenameRow[]; footer?: ReactNod
               · {problems} {problems === 1 ? 'needs' : 'need'} fixing
             </span>
           )}
+          {skipped > 0 && <span> · {skipped} left alone by the filter</span>}
         </p>
+        {reading && (
+          <div className="mt-2">
+            <ProgressBar
+              label={`Reading file details ${reading.done} of ${reading.total}`}
+              value={(reading.done / reading.total) * 100}
+            />
+          </div>
+        )}
       </div>
 
       <ol className="min-h-0 flex-1 divide-y divide-zinc-200 overflow-y-auto dark:divide-zinc-800">
@@ -62,7 +82,14 @@ export function Preview({ rows, footer }: { rows: RenameRow[]; footer?: ReactNod
                   </span>
                 </p>
               ) : (
-                <p className="font-sans text-xs text-zinc-400">No change</p>
+                <p className="font-sans text-xs text-zinc-400">
+                  {r.skipped ? 'Not matched by the filter' : 'No change'}
+                </p>
+              )}
+              {r.deduped && (
+                <p className="font-sans text-xs text-amber-700 dark:text-amber-400">
+                  Number added to avoid a clash
+                </p>
               )}
               {r.issues.length > 0 && (
                 <p className="font-sans text-xs text-red-700 dark:text-red-400">
