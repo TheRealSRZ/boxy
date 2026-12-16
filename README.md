@@ -1,0 +1,56 @@
+# Boxy
+
+Free, open-source ease-of-life tools that run entirely in your browser.
+Your files never leave your device: no uploads, no accounts, no tracking.
+
+**Live site:** https://TheRealSRZ.github.io/boxy/
+
+## Tools
+
+| Tool                              | What it does                                                            | Status  |
+| --------------------------------- | ----------------------------------------------------------------------- | ------- |
+| File renamer                      | Rename one file or a whole batch with patterns, numbering, find/replace | Planned |
+| Image converter                   | PNG, JPG, WebP, with resize and quality                                 | Planned |
+| PDF tools                         | Merge, split, images to PDF, PDF to images                              | Planned |
+| Audio/video converter             | Convert between common formats with ffmpeg.wasm                         | Planned |
+| Audio clip editor                 | Trim, fade and export a clip from a waveform                            | Planned |
+| DOCX to PDF                       | Convert Word documents to PDF                                           | Planned |
+| PDF to DOCX                       | Extract a PDF's text into an editable Word file                         | Planned |
+| yt-dlp command builder (optional) | Builds the right yt-dlp command for your OS; downloads nothing itself   | Planned |
+
+## Privacy
+
+Everything runs locally with WebAssembly and browser APIs. The site is static and has no server.
+
+## Run it locally
+
+You need [Node.js](https://nodejs.org/) LTS and Git.
+
+```bash
+git clone https://github.com/TheRealSRZ/boxy.git
+cd boxy
+npm install
+npm run dev
+```
+
+Then open the `http://localhost:5173/boxy/` link it prints.
+
+| Command             | What it does                    |
+| ------------------- | ------------------------------- |
+| `npm run dev`       | Start the dev server            |
+| `npm run build`     | Type-check and build to `dist/` |
+| `npm run lint`      | Lint with oxlint                |
+| `npm run typecheck` | Type-check only                 |
+| `npm run format`    | Format every file with Prettier |
+
+## Tech stack
+
+Vite, React, TypeScript, Tailwind CSS. Tools will add ffmpeg.wasm, pdf-lib, pdf.js, JSZip and wavesurfer.js as they land.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Bug reports and tool ideas are welcome in [Issues](https://github.com/TheRealSRZ/boxy/issues).
+
+## License
+
+[MIT](LICENSE)
