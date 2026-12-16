@@ -37,105 +37,114 @@ export default function FileRenamer() {
     if (picked) setSource({ kind: 'folder', ...picked })
   }
 
-  return (
-    <div className="space-y-8">
-      {/* Step 1: choose files */}
-      <section className="space-y-3">
-        {source.kind === 'files' ? (
-          <>
-            <DropZone
-              onFiles={(f) => setSource({ kind: 'files', files: [...files, ...f] })}
-              hint="Any files, one or many"
-            />
-            {folderSupported && (
-              <p className="text-sm text-zinc-600 dark:text-zinc-400">
-                Or{' '}
-                <button
-                  type="button"
-                  onClick={openFolder}
-                  className="font-medium text-blue-700 underline dark:text-blue-400"
-                >
-                  pick a folder
-                </button>{' '}
-                to rename its files where they are.
-              </p>
-            )}
-            <FileList
-              files={files}
-              onRemove={(i) => setSource({ kind: 'files', files: files.filter((_, j) => j !== i) })}
-              onClear={() => setSource({ kind: 'files', files: [] })}
-            />
-          </>
-        ) : (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-zinc-200 px-4 py-3 dark:border-zinc-800">
-            <p>
-              Folder <span className="font-medium">{source.dir.name}</span>: {files.length}{' '}
-              {files.length === 1 ? 'file' : 'files'}
-              {source.folderNames.length > 0 && (
-                <span className="text-sm text-zinc-500"> (sub-folders are left alone)</span>
-              )}
-            </p>
-            <button
-              type="button"
-              className={secondary}
-              onClick={() => setSource({ kind: 'files', files: [] })}
-            >
-              Close folder
-            </button>
-          </div>
-        )}
-      </section>
-
-      {files.length > 0 && (
+  const picker = (
+    <section className="space-y-3">
+      {source.kind === 'files' ? (
         <>
-          {/* Step 2: rules */}
-          <section aria-labelledby="rules-heading" className="space-y-3">
-            <div className="flex items-baseline justify-between">
-              <h2 id="rules-heading" className="font-semibold">
-                Rules
-              </h2>
+          <DropZone
+            onFiles={(f) => setSource({ kind: 'files', files: [...files, ...f] })}
+            hint="Any files, one or many"
+          />
+          {folderSupported && (
+            <p className="text-sm text-zinc-600 dark:text-zinc-400">
+              Or{' '}
               <button
                 type="button"
-                onClick={() => setOptions(DEFAULT_OPTIONS)}
-                className="text-sm text-zinc-600 underline hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+                onClick={openFolder}
+                className="font-medium text-blue-700 underline dark:text-blue-400"
               >
-                Reset rules
-              </button>
-            </div>
-            <Options options={options} onChange={setOptions} regexError={result.regexError} />
-          </section>
-
-          {/* Step 3: preview */}
-          <Preview rows={result.rows} />
-
-          {/* Step 4: save */}
-          {source.kind === 'files' ? (
-            <section className="space-y-2">
-              <DownloadButton
-                files={result.rows.map((r) => ({ name: r.next, blob: files[r.index] }))}
-                zipName="renamed-files.zip"
-                disabled={!result.ok}
-              />
-              <p className="text-sm text-zinc-500">
-                Browsers can't rename files on your disk from here, so you get renamed copies in
-                your Downloads folder. Your originals aren't touched.
-              </p>
-            </section>
-          ) : (
-            <FolderSave
-              source={source}
-              renames={result.rows.map((r) => ({ from: r.original, to: r.next }))}
-              disabled={!result.ok}
-              onRenamed={(fresh) => setSource({ kind: 'folder', ...fresh })}
-            />
-          )}
-          {!result.ok && (
-            <p role="status" className="text-sm text-red-700 dark:text-red-400">
-              Fix the highlighted names before saving.
+                pick a folder
+              </button>{' '}
+              to rename its files where they are.
             </p>
           )}
+          <FileList
+            files={files}
+            onRemove={(i) => setSource({ kind: 'files', files: files.filter((_, j) => j !== i) })}
+            onClear={() => setSource({ kind: 'files', files: [] })}
+          />
         </>
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-zinc-200 px-4 py-3 dark:border-zinc-800">
+          <p>
+            Folder <span className="font-medium">{source.dir.name}</span>: {files.length}{' '}
+            {files.length === 1 ? 'file' : 'files'}
+            {source.folderNames.length > 0 && (
+              <span className="text-sm text-zinc-500"> (sub-folders are left alone)</span>
+            )}
+          </p>
+          <button
+            type="button"
+            className={secondary}
+            onClick={() => setSource({ kind: 'files', files: [] })}
+          >
+            Close folder
+          </button>
+        </div>
       )}
+    </section>
+  )
+
+  if (files.length === 0) return picker
+
+  const save =
+    source.kind === 'files' ? (
+      <>
+        <DownloadButton
+          files={result.rows.map((r) => ({ name: r.next, blob: files[r.index] }))}
+          zipName="renamed-files.zip"
+          disabled={!result.ok}
+        />
+        <p className="text-xs text-zinc-500">
+          You get renamed copies in your Downloads folder. Your originals aren't touched.
+        </p>
+      </>
+    ) : (
+      <FolderSave
+        source={source}
+        renames={result.rows.map((r) => ({ from: r.original, to: r.next }))}
+        disabled={!result.ok}
+        onRenamed={(fresh) => setSource({ kind: 'folder', ...fresh })}
+      />
+    )
+
+  return (
+    <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_24rem]">
+      <div className="min-w-0 space-y-8">
+        {picker}
+        <section aria-labelledby="rules-heading" className="space-y-3">
+          <div className="flex items-baseline justify-between">
+            <h2 id="rules-heading" className="font-semibold">
+              Rules
+            </h2>
+            <button
+              type="button"
+              onClick={() => setOptions(DEFAULT_OPTIONS)}
+              className="text-sm text-zinc-600 underline hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+            >
+              Reset rules
+            </button>
+          </div>
+          <Options options={options} onChange={setOptions} regexError={result.regexError} />
+        </section>
+      </div>
+
+      {/* Stays in view while scrolling through the rules */}
+      <aside className="lg:sticky lg:top-6">
+        <Preview
+          rows={result.rows}
+          footer={
+            <>
+              {save}
+              {!result.ok && (
+                <p role="status" className="text-sm text-red-700 dark:text-red-400">
+                  Fix the highlighted names before saving.
+                </p>
+              )}
+            </>
+          }
+        />
+      </aside>
     </div>
   )
 }
