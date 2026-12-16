@@ -41,6 +41,7 @@ Then open the `http://localhost:5173/boxy/` link it prints.
 | `npm run build`     | Type-check and build to `dist/` |
 | `npm run lint`      | Lint with oxlint                |
 | `npm run typecheck` | Type-check only                 |
+| `npm test`          | Run unit tests with Vitest      |
 | `npm run format`    | Format every file with Prettier |
 
 ## Tech stack
