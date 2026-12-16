@@ -1,1 +1,20 @@
 @import 'tailwindcss';
+
+/* Dark mode follows the .dark class on <html>, set by src/lib/theme.ts */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@keyframes boxy-indeterminate {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(300%);
+  }
+}
+
+html {
+  color-scheme: light;
+}
+html.dark {
+  color-scheme: dark;
+}

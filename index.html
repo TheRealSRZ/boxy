@@ -9,6 +9,14 @@
       name="description"
       content="Free, open-source ease-of-life tools that run entirely in your browser. Rename, convert and edit files with no uploads."
     />
+    <script>
+      // Set the theme before first paint so dark mode doesn't flash white
+      try {
+        const t = localStorage.getItem('boxy-theme')
+        if (t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches))
+          document.documentElement.classList.add('dark')
+      } catch {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

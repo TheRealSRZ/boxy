@@ -21,5 +21,6 @@ Thanks for helping out. Boxy is a static site: every tool must run fully in the 
 npm run lint
 npm run format
 npm run typecheck
+npm test
 npm run build
 ```
