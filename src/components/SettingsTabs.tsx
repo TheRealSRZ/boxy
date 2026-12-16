@@ -41,7 +41,7 @@ export function SettingsTabs({
       role="tablist"
       aria-label="Settings"
       onKeyDown={onKey}
-      className="flex gap-1 border-b border-zinc-200 dark:border-zinc-800"
+      className="inline-flex w-full gap-1 rounded-xl border border-line bg-sunken p-1 sm:w-auto"
     >
       {tabs.map((t) => (
         <button
@@ -57,15 +57,15 @@ export function SettingsTabs({
           tabIndex={tab === t.id ? 0 : -1}
           onClick={() => onChange(t.id)}
           className={[
-            '-mb-px inline-flex items-center gap-2 border-b-2 px-3 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-blue-600',
+            'inline-flex min-h-9 flex-1 items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium sm:flex-none',
             tab === t.id
-              ? 'border-blue-600 text-zinc-900 dark:text-zinc-100'
-              : 'border-transparent text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100',
+              ? 'bg-surface text-ink shadow-card ring-1 ring-line'
+              : 'text-ink-2 hover:bg-hover hover:text-ink',
           ].join(' ')}
         >
           {t.label}
           {t.badge && (
-            <span className="rounded-full bg-blue-100 px-1.5 py-0.5 text-xs text-blue-800 dark:bg-blue-950 dark:text-blue-300">
+            <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-medium text-on-accent">
               {t.badge}
             </span>
           )}

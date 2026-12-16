@@ -1,5 +1,6 @@
-import { Field, Section } from '../../components/Form'
-import { inputClass, num } from '../../lib/formStyles'
+import { cardClass, Field, Section, SectionHeading } from '../../components/Form'
+import { NumberInput } from '../../components/NumberInput'
+import { choiceClass, inputClass } from '../../lib/formStyles'
 import {
   FORMATS,
   type EncodableFormat,
@@ -40,8 +41,11 @@ export function Options({ options, onChange, support }: Props) {
 
   return (
     <div className="space-y-4">
-      <fieldset className="rounded-lg border border-zinc-200 p-4 dark:border-zinc-800">
-        <legend className="px-1 text-sm font-semibold">Convert to</legend>
+      <fieldset className={cardClass}>
+        <SectionHeading
+          title="Convert to"
+          help="WebP is the best all-rounder for websites. JPG opens anywhere, including old software. PNG never loses detail, so it suits screenshots and logos but is large for photos. AVIF is the smallest, but older apps can't open it."
+        />
         <div
           className="grid grid-cols-2 gap-2 sm:grid-cols-3"
           role="radiogroup"
@@ -53,14 +57,7 @@ export function Options({ options, onChange, support }: Props) {
             return (
               <label
                 key={f.id}
-                className={[
-                  'flex cursor-pointer flex-col rounded-md border px-3 py-2 text-sm',
-                  'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-1 has-[:focus-visible]:outline-blue-600',
-                  on
-                    ? 'border-blue-600 bg-blue-50 dark:bg-blue-950/40'
-                    : 'border-zinc-300 hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-800/60',
-                  unavailable ? 'cursor-not-allowed opacity-50' : '',
-                ].join(' ')}
+                className={choiceClass(on, unavailable ? 'cursor-not-allowed opacity-50' : '')}
               >
                 <input
                   type="radio"
@@ -71,8 +68,8 @@ export function Options({ options, onChange, support }: Props) {
                   disabled={unavailable}
                   onChange={() => set('format', f.id)}
                 />
-                <span className="font-medium">{f.label}</span>
-                <span className="text-xs text-zinc-500">
+                <span className="font-semibold">{f.label}</span>
+                <span className="text-xs text-ink-2">
                   {unavailable ? "This browser can't save it" : f.note}
                 </span>
               </label>
@@ -80,13 +77,13 @@ export function Options({ options, onChange, support }: Props) {
           })}
         </div>
         {options.format === 'keep' && (
-          <p className="mt-2 text-xs text-zinc-500">
+          <p className="mt-3 text-xs text-ink-3">
             JPG, PNG, WebP and AVIF stay as they are. HEIC becomes JPG; GIF, BMP, TIFF and SVG
             become PNG.
           </p>
         )}
         {options.format === 'ico' && (
-          <p className="mt-2 text-xs text-zinc-500">
+          <p className="mt-3 text-xs text-ink-3">
             Each icon holds several sizes (set them under Advanced). Non-square pictures are centred
             on a transparent square.
           </p>
@@ -96,6 +93,7 @@ export function Options({ options, onChange, support }: Props) {
       {showQuality && (
         <Section title="Quality">
           <Field
+            help="Quality trades detail for file size. Below about 60, edges get blurry and blocky. 100 makes much bigger files that look almost the same as 90."
             label={`Quality: ${options.quality}`}
             hint={
               targeting
@@ -112,7 +110,7 @@ export function Options({ options, onChange, support }: Props) {
                 value={options.quality}
                 disabled={targeting}
                 onChange={(e) => set('quality', Number(e.target.value))}
-                className="w-full accent-blue-600"
+                className="h-6 w-full cursor-pointer accent-accent disabled:cursor-not-allowed"
               />
             )}
           </Field>
@@ -120,7 +118,10 @@ export function Options({ options, onChange, support }: Props) {
       )}
 
       <Section title="Size">
-        <Field label="Resize">
+        <Field
+          label="Resize"
+          help="Smaller pictures make much smaller files. For phones and most websites, 1600 to 2000 px on the long side is plenty."
+        >
           {(id) => (
             <select
               id={id}
@@ -139,14 +140,14 @@ export function Options({ options, onChange, support }: Props) {
         {options.resize === 'percent' && (
           <Field label="Percent" hint="50 halves the width and height.">
             {(id) => (
-              <input
+              <NumberInput
                 id={id}
-                type="number"
+                name="Percent"
+                fallback={100}
                 min={1}
                 max={1000}
-                className={inputClass}
                 value={options.percent}
-                onChange={(e) => set('percent', num(e.target.value, 100))}
+                onChange={(v) => set('percent', v)}
               />
             )}
           </Field>
@@ -157,13 +158,13 @@ export function Options({ options, onChange, support }: Props) {
             hint={options.resize === 'width' ? 'Height follows to keep the shape.' : undefined}
           >
             {(id) => (
-              <input
+              <NumberInput
                 id={id}
-                type="number"
+                name="Width"
+                fallback={1}
                 min={1}
-                className={inputClass}
                 value={options.width}
-                onChange={(e) => set('width', num(e.target.value, 1))}
+                onChange={(v) => set('width', v)}
               />
             )}
           </Field>
@@ -174,31 +175,31 @@ export function Options({ options, onChange, support }: Props) {
             hint={options.resize === 'height' ? 'Width follows to keep the shape.' : undefined}
           >
             {(id) => (
-              <input
+              <NumberInput
                 id={id}
-                type="number"
+                name="Height"
+                fallback={1}
                 min={1}
-                className={inputClass}
                 value={options.height}
-                onChange={(e) => set('height', num(e.target.value, 1))}
+                onChange={(v) => set('height', v)}
               />
             )}
           </Field>
         )}
         {options.resize === 'fit' && (
-          <p className="text-xs text-zinc-500 sm:col-span-2">
+          <p className="text-xs text-ink-3 sm:col-span-2">
             Keeps the shape and fits inside the box. To fill the box exactly (crop or pad), see
             Advanced.
           </p>
         )}
         {options.resize !== 'none' && options.advanced.noEnlarge && (
-          <p className="text-xs text-zinc-500 sm:col-span-2">
+          <p className="text-xs text-ink-3 sm:col-span-2">
             Small images are never made bigger. You can change that under Advanced.
           </p>
         )}
       </Section>
 
-      <p className="text-xs text-zinc-500">
+      <p className="text-xs text-ink-3">
         Converted images don't carry the camera's location or other photo details, so they're safe
         to share.
       </p>

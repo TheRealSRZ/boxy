@@ -1,7 +1,241 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/atkinson-hyperlegible-next/wght.css';
+@import '@fontsource-variable/atkinson-hyperlegible-mono/wght.css';
 
 /* Dark mode follows the .dark class on <html>, set by src/lib/theme.ts */
 @custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Design tokens. Components use these names (bg-surface, text-ink-2, bg-accent…)
+ * and never raw palette colours, so light and dark mode switch in one place.
+ * Every tool page sets its own accent colour with a .tone-* class.
+ */
+:root {
+  --canvas: #f4f6fa;
+  --surface: #ffffff;
+  --sunken: #eef1f6;
+  --hover: #eef1f7;
+  --line: #dde2eb;
+  --input: #8c95a8;
+  --ink: #131925;
+  --ink-2: #394254;
+  --ink-3: #576174;
+
+  --danger: #b42318;
+  --danger-soft: #fdeeec;
+  --danger-line: #f3b8b1;
+  --warn: #8f5300;
+  --warn-soft: #fff4e2;
+  --warn-line: #efcb87;
+  --ok: #18743a;
+  --ok-soft: #e7f6ec;
+  --ok-line: #a8dbb7;
+
+  --shadow-card: 0 1px 2px rgb(16 24 40 / 0.04), 0 2px 6px rgb(16 24 40 / 0.04);
+  --shadow-float: 0 8px 28px rgb(16 24 40 / 0.07), 0 2px 6px rgb(16 24 40 / 0.05);
+
+  --dur-fast: 120ms;
+  --dur: 180ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.dark {
+  --canvas: #0e1117;
+  --surface: #161a22;
+  --sunken: #0b0d12;
+  --hover: #1e232d;
+  --line: #2a303c;
+  --input: #5d6678;
+  --ink: #eef1f6;
+  --ink-2: #c4cad5;
+  --ink-3: #9ba3b2;
+
+  --danger: #ff8f85;
+  --danger-soft: rgb(255 99 88 / 0.12);
+  --danger-line: rgb(255 99 88 / 0.38);
+  --warn: #ffc56b;
+  --warn-soft: rgb(255 176 46 / 0.11);
+  --warn-line: rgb(255 176 46 / 0.36);
+  --ok: #74dd92;
+  --ok-soft: rgb(80 200 120 / 0.11);
+  --ok-line: rgb(80 200 120 / 0.36);
+
+  --shadow-card: inset 0 1px 0 rgb(255 255 255 / 0.04);
+  --shadow-float: 0 12px 32px rgb(0 0 0 / 0.45), inset 0 1px 0 rgb(255 255 255 / 0.06);
+}
+
+/*
+ * Accent colours, one per tool. --accent fills buttons, --accent-text is for
+ * links and accent-coloured text on a surface (contrast-checked), --on-accent is
+ * text on an --accent fill.
+ */
+:root,
+.tone-blue {
+  --accent: #2456e0;
+  --accent-hover: #1b45bb;
+  --accent-text: #1f4fd0;
+  --accent-soft: #eaf0ff;
+  --accent-line: #b7c9fb;
+  --on-accent: #ffffff;
+}
+.tone-violet {
+  --accent: #6c3ce0;
+  --accent-hover: #582cc3;
+  --accent-text: #6033d4;
+  --accent-soft: #f2edff;
+  --accent-line: #cdbefa;
+  --on-accent: #ffffff;
+}
+.tone-teal {
+  --accent: #0a776d;
+  --accent-hover: #07625a;
+  --accent-text: #096c63;
+  --accent-soft: #e2f5f2;
+  --accent-line: #a3dbd3;
+  --on-accent: #ffffff;
+}
+.tone-rose {
+  --accent: #c9264f;
+  --accent-hover: #a91d41;
+  --accent-text: #b8204a;
+  --accent-soft: #fdebef;
+  --accent-line: #f5b6c5;
+  --on-accent: #ffffff;
+}
+.tone-amber {
+  --accent: #a85300;
+  --accent-hover: #8c4400;
+  --accent-text: #974a00;
+  --accent-soft: #fff2e0;
+  --accent-line: #f2c98f;
+  --on-accent: #ffffff;
+}
+.tone-sky {
+  --accent: #0367a0;
+  --accent-hover: #025583;
+  --accent-text: #035e92;
+  --accent-soft: #e4f3fc;
+  --accent-line: #a8d6f2;
+  --on-accent: #ffffff;
+}
+.tone-indigo {
+  --accent: #4842d8;
+  --accent-hover: #3934b8;
+  --accent-text: #423cc9;
+  --accent-soft: #eeedff;
+  --accent-line: #c4c1f7;
+  --on-accent: #ffffff;
+}
+.tone-slate {
+  --accent: #475467;
+  --accent-hover: #364152;
+  --accent-text: #3f4b5c;
+  --accent-soft: #eef1f5;
+  --accent-line: #c5ccd7;
+  --on-accent: #ffffff;
+}
+
+.dark,
+.dark .tone-blue {
+  --accent: #6b96ff;
+  --accent-hover: #88abff;
+  --accent-text: #93b2ff;
+  --accent-soft: rgb(107 150 255 / 0.14);
+  --accent-line: rgb(107 150 255 / 0.42);
+  --on-accent: #0a1020;
+}
+.dark .tone-violet {
+  --accent: #a68bff;
+  --accent-hover: #b9a3ff;
+  --accent-text: #bfa9ff;
+  --accent-soft: rgb(166 139 255 / 0.14);
+  --accent-line: rgb(166 139 255 / 0.42);
+  --on-accent: #140b2c;
+}
+.dark .tone-teal {
+  --accent: #34c6b4;
+  --accent-hover: #57d4c4;
+  --accent-text: #62dacb;
+  --accent-soft: rgb(52 198 180 / 0.13);
+  --accent-line: rgb(52 198 180 / 0.4);
+  --on-accent: #04201c;
+}
+.dark .tone-rose {
+  --accent: #ff7d9c;
+  --accent-hover: #ff9ab2;
+  --accent-text: #ff9ab2;
+  --accent-soft: rgb(255 125 156 / 0.13);
+  --accent-line: rgb(255 125 156 / 0.4);
+  --on-accent: #2a0711;
+}
+.dark .tone-amber {
+  --accent: #ffad4d;
+  --accent-hover: #ffc078;
+  --accent-text: #ffbf73;
+  --accent-soft: rgb(255 173 77 / 0.12);
+  --accent-line: rgb(255 173 77 / 0.4);
+  --on-accent: #2a1600;
+}
+.dark .tone-sky {
+  --accent: #4fb8f0;
+  --accent-hover: #74c8f4;
+  --accent-text: #7ccbf5;
+  --accent-soft: rgb(79 184 240 / 0.13);
+  --accent-line: rgb(79 184 240 / 0.4);
+  --on-accent: #031a28;
+}
+.dark .tone-indigo {
+  --accent: #8f8bff;
+  --accent-hover: #a7a4ff;
+  --accent-text: #aba8ff;
+  --accent-soft: rgb(143 139 255 / 0.14);
+  --accent-line: rgb(143 139 255 / 0.42);
+  --on-accent: #0f0d2e;
+}
+.dark .tone-slate {
+  --accent: #a4b0c2;
+  --accent-hover: #bcc6d4;
+  --accent-text: #bcc6d4;
+  --accent-soft: rgb(164 176 194 / 0.13);
+  --accent-line: rgb(164 176 194 / 0.4);
+  --on-accent: #10151d;
+}
+
+@theme inline {
+  --font-sans:
+    'Atkinson Hyperlegible Next Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI',
+    sans-serif;
+  --font-mono:
+    'Atkinson Hyperlegible Mono Variable', ui-monospace, 'Cascadia Code', Menlo, Consolas, monospace;
+
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-hover: var(--hover);
+  --color-line: var(--line);
+  --color-input: var(--input);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-text: var(--accent-text);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-line: var(--accent-line);
+  --color-on-accent: var(--on-accent);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-line: var(--danger-line);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-warn-line: var(--warn-line);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-ok-line: var(--ok-line);
+
+  --shadow-card: var(--shadow-card);
+  --shadow-float: var(--shadow-float);
+}
 
 @keyframes boxy-indeterminate {
   0% {
@@ -12,9 +246,77 @@
   }
 }
 
-html {
-  color-scheme: light;
+@keyframes boxy-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
-html.dark {
-  color-scheme: dark;
+
+@keyframes boxy-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+    -webkit-text-size-adjust: 100%;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+  body {
+    background: var(--canvas);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    line-height: 1.2;
+  }
+  /* One visible focus ring everywhere, in the page's accent colour */
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  input[type='checkbox'],
+  input[type='radio'],
+  input[type='range'] {
+    accent-color: var(--accent);
+  }
+  input[type='checkbox'] {
+    width: 1rem;
+    height: 1rem;
+  }
+  ::selection {
+    background: var(--accent-soft);
+    color: var(--ink);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+  /* The indeterminate bar pulses instead of sliding (see ProgressBar) */
+  .motion-reduce\:animate-pulse {
+    animation-duration: 2s !important;
+    animation-iteration-count: infinite !important;
+  }
 }

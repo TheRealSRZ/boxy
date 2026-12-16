@@ -11,8 +11,8 @@ export function ProgressBar({ value, label }: ProgressBarProps) {
   return (
     <div>
       <div className="mb-1 flex justify-between text-sm">
-        <span>{label}</span>
-        {!indeterminate && <span className="tabular-nums text-zinc-500">{Math.round(pct)}%</span>}
+        <span className="text-ink-2">{label}</span>
+        {!indeterminate && <span className="text-ink-3 tabular-nums">{Math.round(pct)}%</span>}
       </div>
       <div
         role="progressbar"
@@ -20,13 +20,13 @@ export function ProgressBar({ value, label }: ProgressBarProps) {
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={indeterminate ? undefined : Math.round(pct)}
-        className="h-2 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800"
+        className="h-2 overflow-hidden rounded-full bg-sunken ring-1 ring-line ring-inset"
       >
         {indeterminate ? (
-          <div className="h-full w-1/3 animate-[boxy-indeterminate_1.2s_ease-in-out_infinite] rounded-full bg-blue-600 motion-reduce:w-full motion-reduce:animate-pulse" />
+          <div className="h-full w-1/3 animate-[boxy-indeterminate_1.2s_ease-in-out_infinite] rounded-full bg-accent motion-reduce:w-full motion-reduce:animate-pulse" />
         ) : (
           <div
-            className="h-full rounded-full bg-blue-600 transition-[width] duration-200"
+            className="h-full rounded-full bg-accent transition-[width] duration-200"
             style={{ width: `${pct}%` }}
           />
         )}

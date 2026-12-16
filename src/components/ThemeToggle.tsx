@@ -1,10 +1,11 @@
+import { Monitor, Moon, Sun } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { applyTheme, getStoredTheme, type Theme } from '../lib/theme'
 
-const OPTIONS: { value: Theme; label: string }[] = [
-  { value: 'system', label: 'System' },
-  { value: 'light', label: 'Light' },
-  { value: 'dark', label: 'Dark' },
+const OPTIONS: { value: Theme; label: string; icon: typeof Sun }[] = [
+  { value: 'system', label: 'System', icon: Monitor },
+  { value: 'light', label: 'Light', icon: Sun },
+  { value: 'dark', label: 'Dark', icon: Moon },
 ]
 
 export function ThemeToggle() {
@@ -24,25 +25,30 @@ export function ThemeToggle() {
     <div
       role="radiogroup"
       aria-label="Colour theme"
-      className="inline-flex rounded-md border border-zinc-200 p-0.5 text-xs dark:border-zinc-800"
+      className="inline-flex rounded-lg border border-line bg-sunken p-0.5 text-sm"
     >
-      {OPTIONS.map((o) => (
-        <button
-          key={o.value}
-          type="button"
-          role="radio"
-          aria-checked={theme === o.value}
-          onClick={() => setTheme(o.value)}
-          className={[
-            'rounded px-2 py-1 focus-visible:outline-2 focus-visible:outline-blue-600',
-            theme === o.value
-              ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900'
-              : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100',
-          ].join(' ')}
-        >
-          {o.label}
-        </button>
-      ))}
+      {OPTIONS.map((o) => {
+        const on = theme === o.value
+        const Icon = o.icon
+        return (
+          <button
+            key={o.value}
+            type="button"
+            role="radio"
+            aria-checked={on}
+            aria-label={o.label}
+            title={o.label}
+            onClick={() => setTheme(o.value)}
+            className={[
+              'inline-flex min-h-8 items-center gap-1.5 rounded-md px-2 font-medium sm:px-2.5',
+              on ? 'bg-surface text-ink shadow-card ring-1 ring-line' : 'text-ink-3 hover:text-ink',
+            ].join(' ')}
+          >
+            <Icon aria-hidden="true" className="size-4" />
+            <span className="hidden md:inline">{o.label}</span>
+          </button>
+        )
+      })}
     </div>
   )
 }

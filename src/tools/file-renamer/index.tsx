@@ -1,9 +1,17 @@
-import { useEffect, useMemo, useState } from 'react'
+import { FolderOpen, RotateCcw, X } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { DownloadButton } from '../../components/DownloadButton'
 import { DropZone } from '../../components/DropZone'
 import { FileList } from '../../components/FileList'
 import { ProgressBar } from '../../components/ProgressBar'
+import { HelpTip } from '../../components/HelpTip'
 import { SettingsTabs, type SettingsTab } from '../../components/SettingsTabs'
+import { useToast } from '../../components/toastContext'
+import {
+  primaryButton as primary,
+  secondaryButton as secondary,
+  textButton,
+} from '../../lib/formStyles'
 import { canRenameInFolder, pickFolder, renameInFolder, type FolderContents } from './folder'
 import { AdvancedOptions } from './AdvancedOptions'
 import {
@@ -20,15 +28,14 @@ import { Preview } from './Preview'
 
 type Source = { kind: 'files'; files: File[] } | ({ kind: 'folder' } & FolderContents)
 
-const button =
-  'inline-flex items-center rounded-md px-4 py-2 font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-50'
-const primary = `${button} bg-blue-600 text-white hover:bg-blue-700`
-const secondary = `${button} border border-zinc-300 hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800`
+/** Waits until typing pauses before reporting a problem, so each keystroke doesn't pop up a message */
+const SETTLE_MS = 700
 
 export default function FileRenamer() {
   const [source, setSource] = useState<Source>({ kind: 'files', files: [] })
   const [options, setOptions] = useState<RenameOptions>(DEFAULT_OPTIONS)
   const folderSupported = canRenameInFolder()
+  const notify = useToast()
 
   const [tab, setTab] = useState<SettingsTab>('basic')
   const [meta, setMeta] = useState<Map<File, FileMeta>>(() => new Map())
@@ -92,9 +99,88 @@ export default function FileRenamer() {
   // Don't save while {hash} or dates are still being read
   const ready = result.ok && reading === null
 
+  // Tell the person about an invalid regular expression once typing settles
+  const regexError = result.regexError
+  useEffect(() => {
+    if (!regexError) return
+    const t = setTimeout(
+      () =>
+        notify({
+          kind: 'error',
+          id: 'renamer-regex',
+          title: "A regular expression isn't valid",
+          detail: `Nothing will be renamed until it's fixed. ${regexError}`,
+        }),
+      SETTLE_MS,
+    )
+    return () => clearTimeout(t)
+  }, [regexError, notify])
+
+  // Report clashing, empty or too-long names when they first appear or change
+  const counts = useMemo(() => {
+    const c = { duplicate: 0, empty: 0, 'too-long': 0, example: '' }
+    for (const r of result.rows)
+      for (const issue of r.issues) {
+        c[issue]++
+        if (issue === 'duplicate' && !c.example) c.example = r.next
+      }
+    return c
+  }, [result.rows])
+  const problemKey =
+    counts.duplicate + counts.empty + counts['too-long'] > 0
+      ? `${counts.duplicate}|${counts.empty}|${counts['too-long']}`
+      : ''
+  const reported = useRef('')
+  useEffect(() => {
+    if (!problemKey) {
+      reported.current = ''
+      return
+    }
+    if (problemKey === reported.current) return
+    const t = setTimeout(() => {
+      reported.current = problemKey
+      const total = result.rows.filter((r) => r.issues.length > 0).length
+      notify({
+        kind: 'warning',
+        id: 'renamer-problems',
+        title: `${total} ${total === 1 ? 'name needs' : 'names need'} fixing before saving`,
+        detail: (
+          <ul className="mt-1 list-disc space-y-0.5 pl-4">
+            {counts.duplicate > 0 && (
+              <li>
+                {counts.duplicate} would share a name, like "{counts.example}". Add {'{n}'} to the
+                pattern, or turn on "Fix clashing names" under Advanced.
+              </li>
+            )}
+            {counts.empty > 0 && (
+              <li>
+                {counts.empty} {counts.empty === 1 ? 'name is' : 'names are'} empty.
+              </li>
+            )}
+            {counts['too-long'] > 0 && (
+              <li>
+                {counts['too-long']} {counts['too-long'] === 1 ? 'is' : 'are'} longer than 255
+                bytes, which most systems refuse.
+              </li>
+            )}
+          </ul>
+        ),
+      })
+    }, SETTLE_MS)
+    return () => clearTimeout(t)
+  }, [problemKey, counts, result.rows, notify])
+
   async function openFolder() {
-    const picked = await pickFolder()
-    if (picked) setSource({ kind: 'folder', ...picked })
+    try {
+      const picked = await pickFolder()
+      if (picked) setSource({ kind: 'folder', ...picked })
+    } catch (e) {
+      notify({
+        kind: 'error',
+        title: "Couldn't open that folder",
+        detail: `${e instanceof Error ? e.message : 'The browser refused access.'} Try another folder, or add the files instead.`,
+      })
+    }
   }
 
   const picker = (
@@ -104,19 +190,23 @@ export default function FileRenamer() {
           <DropZone
             onFiles={(f) => setSource({ kind: 'files', files: [...files, ...f] })}
             hint="Any files, one or many"
+            compact={files.length > 0}
           />
           {folderSupported && (
-            <p className="text-sm text-zinc-600 dark:text-zinc-400">
-              Or{' '}
-              <button
-                type="button"
-                onClick={openFolder}
-                className="font-medium text-blue-700 underline dark:text-blue-400"
-              >
-                pick a folder
-              </button>{' '}
-              to rename its files where they are.
-            </p>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-ink-2">
+              <button type="button" onClick={openFolder} className={secondary}>
+                <FolderOpen aria-hidden="true" className="size-4" />
+                Pick a folder
+              </button>
+              <span className="inline-flex items-center gap-1">
+                to rename its files where they are
+                <HelpTip label="About renaming in a folder">
+                  Your browser asks for permission to change that folder. Files are renamed on disk,
+                  without copies, and you can undo the whole batch until you leave the page. Works
+                  in Chrome and Edge.
+                </HelpTip>
+              </span>
+            </div>
           )}
           <FileList
             files={files}
@@ -125,19 +215,25 @@ export default function FileRenamer() {
           />
         </>
       ) : (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-zinc-200 px-4 py-3 dark:border-zinc-800">
-          <p>
-            Folder <span className="font-medium">{source.dir.name}</span>: {files.length}{' '}
-            {files.length === 1 ? 'file' : 'files'}
-            {source.folderNames.length > 0 && (
-              <span className="text-sm text-zinc-500"> (sub-folders are left alone)</span>
-            )}
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface px-4 py-3 shadow-card">
+          <p className="flex min-w-0 items-center gap-3">
+            <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent-text">
+              <FolderOpen aria-hidden="true" className="size-5" />
+            </span>
+            <span className="min-w-0">
+              <span className="block truncate font-semibold">{source.dir.name}</span>
+              <span className="block text-sm text-ink-3">
+                {files.length} {files.length === 1 ? 'file' : 'files'}
+                {source.folderNames.length > 0 && ' · sub-folders are left alone'}
+              </span>
+            </span>
           </p>
           <button
             type="button"
             className={secondary}
             onClick={() => setSource({ kind: 'files', files: [] })}
           >
+            <X aria-hidden="true" className="size-4" />
             Close folder
           </button>
         </div>
@@ -155,7 +251,7 @@ export default function FileRenamer() {
           zipName="renamed-files.zip"
           disabled={!ready}
         />
-        <p className="text-xs text-zinc-500">
+        <p className="text-xs text-ink-3">
           You get renamed copies in your Downloads folder. Your originals aren't touched.
         </p>
       </>
@@ -173,15 +269,29 @@ export default function FileRenamer() {
       <div className="min-w-0 space-y-8">
         {picker}
         <section aria-labelledby="rules-heading" className="space-y-3">
-          <div className="flex items-baseline justify-between">
-            <h2 id="rules-heading" className="font-semibold">
-              Rules
-            </h2>
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-1">
+              <h2 id="rules-heading" className="text-xl font-semibold">
+                Rules
+              </h2>
+              <HelpTip label="About Basic and Advanced rules">
+                Basic covers most jobs. Advanced adds filters, more find and replace steps, clean-up
+                and presets. Advanced rules stay on while you look at Basic; the badge counts them.
+              </HelpTip>
+            </div>
             <button
               type="button"
-              onClick={() => setOptions(DEFAULT_OPTIONS)}
-              className="text-sm text-zinc-600 underline hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+              onClick={() => {
+                setOptions(DEFAULT_OPTIONS)
+                notify({
+                  kind: 'info',
+                  id: 'renamer-reset',
+                  title: 'Rules are back to the defaults',
+                })
+              }}
+              className={textButton}
             >
+              <RotateCcw aria-hidden="true" className="size-4" />
               Reset rules
             </button>
           </div>
@@ -192,7 +302,10 @@ export default function FileRenamer() {
             idPrefix="renamer"
           />
           {result.regexError && (
-            <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+            <p
+              role="alert"
+              className="rounded-lg border border-danger-line bg-danger-soft px-3 py-2 text-sm text-danger"
+            >
               A regular expression isn't valid, so nothing will be renamed: {result.regexError}
             </p>
           )}
@@ -201,7 +314,7 @@ export default function FileRenamer() {
             id={`renamer-panel-${tab}`}
             aria-labelledby={`renamer-tab-${tab}`}
             tabIndex={0}
-            className="focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-600"
+            className="rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
           >
             {tab === 'basic' ? (
               <Options options={options} onChange={setOptions} />
@@ -218,7 +331,7 @@ export default function FileRenamer() {
       </div>
 
       {/* Stays in view while scrolling through the rules */}
-      <aside className="lg:sticky lg:top-6">
+      <aside className="lg:sticky lg:top-4">
         <Preview
           rows={result.rows}
           reading={reading}
@@ -226,7 +339,7 @@ export default function FileRenamer() {
             <>
               {save}
               {!result.ok && (
-                <p role="status" className="text-sm text-red-700 dark:text-red-400">
+                <p role="status" className="text-sm text-danger">
                   Fix the highlighted names before saving.
                 </p>
               )}
@@ -254,6 +367,7 @@ function FolderSave({
   const [message, setMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null)
   const [undo, setUndo] = useState<{ from: string; to: string }[] | null>(null)
   const count = renames.filter((r) => r.from !== r.to).length
+  const notify = useToast()
 
   async function reload() {
     const files: File[] = []
@@ -270,17 +384,20 @@ function FolderSave({
     setProgress(null)
     setUndo(isUndo ? null : res.done.map((r) => ({ from: r.to, to: r.from })))
     if (res.failed) {
-      setMessage({
+      const text = `Stopped after ${res.done.length} of ${list.length}: couldn't rename "${res.failed.from}" (${res.failed.message}). Files already renamed can be undone below.`
+      setMessage({ kind: 'error', text })
+      notify({
         kind: 'error',
-        text: `Stopped after ${res.done.length} of ${list.length}: couldn't rename "${res.failed.from}" (${res.failed.message}). Files already renamed can be undone below.`,
+        id: 'folder-rename',
+        title: `Couldn't rename "${res.failed.from}"`,
+        detail: `${res.failed.message} ${res.done.length} of ${list.length} were renamed before it stopped. You can undo them.`,
       })
     } else {
-      setMessage({
-        kind: 'ok',
-        text: isUndo
-          ? `Undid ${res.done.length} renames.`
-          : `Renamed ${res.done.length} files in "${source.dir.name}".`,
-      })
+      const text = isUndo
+        ? `Undid ${res.done.length} renames.`
+        : `Renamed ${res.done.length} files in "${source.dir.name}".`
+      setMessage({ kind: 'ok', text })
+      notify({ kind: 'success', id: 'folder-rename', title: text })
     }
     await reload()
   }
@@ -290,14 +407,14 @@ function FolderSave({
       {progress !== null ? (
         <ProgressBar label="Renaming" value={progress} />
       ) : confirming ? (
-        <div className="rounded-lg border border-amber-300 bg-amber-50 p-4 dark:border-amber-800 dark:bg-amber-950/30">
-          <p className="font-medium">
+        <div className="rounded-xl border border-warn-line bg-warn-soft p-4">
+          <p className="font-semibold">
             Rename {count} {count === 1 ? 'file' : 'files'} in "{source.dir.name}"?
           </p>
-          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+          <p className="mt-1 text-sm text-ink-2">
             This changes the files on your disk. You can undo it until you leave this page.
           </p>
-          <div className="mt-3 flex gap-2">
+          <div className="mt-3 flex flex-wrap gap-2">
             <button type="button" className={primary} onClick={() => run(renames, false)}>
               Rename {count} {count === 1 ? 'file' : 'files'}
             </button>
@@ -309,7 +426,7 @@ function FolderSave({
       ) : (
         <button
           type="button"
-          className={primary}
+          className={`${primary} w-full`}
           disabled={disabled || count === 0}
           onClick={() => setConfirming(true)}
         >
@@ -320,17 +437,14 @@ function FolderSave({
       {message && (
         <p
           role={message.kind === 'error' ? 'alert' : 'status'}
-          className={
-            message.kind === 'error'
-              ? 'text-sm text-red-700 dark:text-red-400'
-              : 'text-sm text-green-700 dark:text-green-400'
-          }
+          className={message.kind === 'error' ? 'text-sm text-danger' : 'text-sm text-ok'}
         >
           {message.text}
         </p>
       )}
       {undo && undo.length > 0 && progress === null && (
-        <button type="button" className={secondary} onClick={() => run(undo, true)}>
+        <button type="button" className={`${secondary} w-full`} onClick={() => run(undo, true)}>
+          <RotateCcw aria-hidden="true" className="size-4" />
           Undo {undo.length} {undo.length === 1 ? 'rename' : 'renames'}
         </button>
       )}

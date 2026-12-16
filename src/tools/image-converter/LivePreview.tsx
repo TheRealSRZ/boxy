@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useToast } from '../../components/toastContext'
 import { decodeImage, type Decoded } from './decode'
 import { render } from './encode'
 import {
@@ -32,6 +33,7 @@ export function LivePreview({
   const [failure, setFailure] = useState<{ file: File; message: string } | null>(null)
   const [info, setInfo] = useState('')
   const ignore = options.advanced.ignoreOrientation
+  const notify = useToast()
 
   useEffect(() => {
     let live = true
@@ -56,6 +58,17 @@ export function LivePreview({
   }, [file, ignore])
 
   const error = failure?.file === file ? failure.message : null
+
+  // Pop up a message once for each file that can't be previewed
+  useEffect(() => {
+    if (!error) return
+    notify({
+      kind: 'error',
+      id: `preview-${file.name}`,
+      title: `Can't preview ${file.name}`,
+      detail: `${error} It may be damaged, or a kind of image this browser can't read.`,
+    })
+  }, [error, file, notify])
   const current = decoded && decoded.file === file && decoded.ignore === ignore ? decoded.d : null
 
   useEffect(() => {
@@ -95,12 +108,8 @@ export function LivePreview({
 
   return (
     <figure className="space-y-2">
-      <div className="flex min-h-32 items-center justify-center rounded-md border border-zinc-200 bg-zinc-50 p-2 dark:border-zinc-800 dark:bg-zinc-950">
-        {error && (
-          <p role="alert" className="p-4 text-sm text-red-700 dark:text-red-400">
-            {error}
-          </p>
-        )}
+      <div className="flex min-h-36 items-center justify-center rounded-lg border border-line bg-sunken p-2">
+        {error && <p className="p-4 text-center text-sm font-medium text-danger">{error}</p>}
         <canvas
           ref={canvasRef}
           aria-label={`Preview of ${file.name} with the current settings`}
@@ -113,7 +122,7 @@ export function LivePreview({
           className={`max-h-72 max-w-full object-contain ${error ? 'hidden' : current ? '' : 'invisible'}`}
         />
       </div>
-      <figcaption className="text-xs text-zinc-500" aria-live="polite">
+      <figcaption className="text-sm text-ink-2" aria-live="polite">
         {error ? '' : current ? info : 'Opening…'}
       </figcaption>
     </figure>
