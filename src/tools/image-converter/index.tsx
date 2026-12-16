@@ -1,11 +1,18 @@
+import { Download, RefreshCw, RotateCcw, Square, Trash2, Wand2 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { DownloadButton } from '../../components/DownloadButton'
 import { DropZone } from '../../components/DropZone'
 import { ProgressBar } from '../../components/ProgressBar'
+import { HelpTip } from '../../components/HelpTip'
 import { SettingsTabs, type SettingsTab } from '../../components/SettingsTabs'
+import { useToast } from '../../components/toastContext'
 import { dedupeNames, downloadFiles } from '../../lib/download'
 import { formatBytes } from '../../lib/format'
-import { smallButton } from '../../lib/formStyles'
+import {
+  primaryButton as primary,
+  secondaryButton as secondary,
+  textButton,
+} from '../../lib/formStyles'
 import { AdvancedOptions } from './AdvancedOptions'
 import { decodeImage } from './decode'
 import { convert, encoderSupport, type Output } from './encode'
@@ -26,11 +33,6 @@ interface Item {
 }
 
 type Result = { outputs: Output[] } | { error: string }
-
-const button =
-  'inline-flex items-center justify-center rounded-md px-4 py-2 font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-50'
-const primary = `${button} bg-blue-600 text-white hover:bg-blue-700`
-const secondary = `${button} border border-zinc-300 hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800`
 
 /** Kinds the browser can show in an <img> without converting first */
 const SHOWABLE = new Set(['jpeg', 'png', 'webp', 'avif', 'gif', 'bmp', 'svg', 'ico'])
@@ -65,6 +67,7 @@ export default function ImageConverter() {
   const [convertedWith, setConvertedWith] = useState<ImageOptions | null>(null)
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null)
   const cancelled = useRef(false)
+  const notify = useToast()
 
   useEffect(() => {
     encoderSupport().then((can) => {
@@ -129,6 +132,50 @@ export default function ImageConverter() {
     }
     setProgress(null)
     setConvertedWith(cancelled.current ? null : options)
+    report(list, next)
+  }
+
+  /** One notification for the whole batch: what was stopped, failed or missed its target */
+  function report(list: Item[], done: Map<number, Result>) {
+    const errors = list.flatMap((it) => {
+      const r = done.get(it.id)
+      return r && 'error' in r ? [{ name: it.file.name, error: r.error }] : []
+    })
+    const missedTarget = list.filter((it) => {
+      const r = done.get(it.id)
+      return r && 'outputs' in r && r.outputs.some((o) => o.fits === false)
+    }).length
+    if (cancelled.current)
+      notify({
+        kind: 'info',
+        id: 'image-run',
+        title: `Stopped after ${done.size} of ${list.length}`,
+        detail: 'Press Convert to start again.',
+      })
+    if (errors.length > 0)
+      notify({
+        kind: 'error',
+        id: 'image-errors',
+        title: `${errors.length} of ${list.length} ${list.length === 1 ? "image couldn't" : "images couldn't"} be converted`,
+        detail: (
+          <ul className="mt-1 space-y-0.5">
+            {errors.slice(0, 3).map((e) => (
+              <li key={e.name}>
+                <span className="font-medium text-ink">{e.name}</span>: {e.error}
+              </li>
+            ))}
+            {errors.length > 3 && <li>…and {errors.length - 3} more, marked in the list.</li>}
+          </ul>
+        ),
+      })
+    if (missedTarget > 0)
+      notify({
+        kind: 'warning',
+        id: 'image-target',
+        title: `${missedTarget} ${missedTarget === 1 ? "image didn't" : "images didn't"} reach the target size`,
+        detail:
+          'They were saved at the lowest quality. Make them smaller under Basic to get closer.',
+      })
   }
 
   // Every output, in list order, with clashing names made unique
@@ -158,6 +205,7 @@ export default function ImageConverter() {
         onFiles={add}
         accept={ACCEPT}
         hint="JPG, PNG, WebP, AVIF, HEIC, TIFF, GIF, BMP, SVG or ICO"
+        compact={items.length > 0}
       />
     </section>
   )
@@ -169,15 +217,30 @@ export default function ImageConverter() {
       <div className="min-w-0 space-y-8">
         {picker}
         <section aria-labelledby="image-settings-heading" className="space-y-3">
-          <div className="flex items-baseline justify-between">
-            <h2 id="image-settings-heading" className="font-semibold">
-              Settings
-            </h2>
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-1">
+              <h2 id="image-settings-heading" className="text-xl font-semibold">
+                Settings
+              </h2>
+              <HelpTip label="About Basic and Advanced settings">
+                Basic covers format, quality and size. Advanced adds cropping, colour changes,
+                transparency, watermarks, several sizes at once and presets. Advanced settings stay
+                on while you look at Basic; the badge counts them.
+              </HelpTip>
+            </div>
             <button
               type="button"
-              onClick={() => setOptions(DEFAULT_IMAGE_OPTIONS)}
-              className="text-sm text-zinc-600 underline hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+              onClick={() => {
+                setOptions(DEFAULT_IMAGE_OPTIONS)
+                notify({
+                  kind: 'info',
+                  id: 'image-reset',
+                  title: 'Settings are back to the defaults',
+                })
+              }}
+              className={textButton}
             >
+              <RotateCcw aria-hidden="true" className="size-4" />
               Reset settings
             </button>
           </div>
@@ -192,7 +255,7 @@ export default function ImageConverter() {
             id={`image-panel-${tab}`}
             aria-labelledby={`image-tab-${tab}`}
             tabIndex={0}
-            className="focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-600"
+            className="rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
           >
             {tab === 'basic' ? (
               <Options options={options} onChange={setOptions} support={support} />
@@ -208,22 +271,30 @@ export default function ImageConverter() {
       </div>
 
       {/* Stays in view while scrolling through the settings */}
-      <aside className="lg:sticky lg:top-6">
+      <aside className="lg:sticky lg:top-4">
         <section
           aria-labelledby="images-heading"
-          className="flex max-h-[44rem] flex-col rounded-lg border border-zinc-200 bg-white lg:max-h-[calc(100dvh-10rem)] dark:border-zinc-800 dark:bg-zinc-900"
+          className="flex max-h-[44rem] flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-card lg:max-h-[calc(100dvh-2rem)]"
         >
-          <div className="space-y-3 border-b border-zinc-200 px-4 py-3 dark:border-zinc-800">
-            <div className="flex items-baseline justify-between gap-2">
-              <h2 id="images-heading" className="font-semibold">
-                {items.length} {items.length === 1 ? 'image' : 'images'}
-              </h2>
+          <div className="space-y-3 border-b border-line px-4 py-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1">
+                <h2 id="images-heading" className="text-lg font-semibold">
+                  {items.length} {items.length === 1 ? 'image' : 'images'}
+                </h2>
+                <HelpTip label="About the preview">
+                  The picture shows the selected image with your settings, updated as you change
+                  them. Press a thumbnail to preview another image. Nothing is saved until you press
+                  Convert.
+                </HelpTip>
+              </div>
               <button
                 type="button"
                 onClick={clear}
                 disabled={progress !== null}
-                className="text-sm text-zinc-600 underline hover:text-zinc-900 disabled:opacity-50 dark:text-zinc-400 dark:hover:text-zinc-100"
+                className={`${textButton} hover:bg-danger-soft hover:text-danger`}
               >
+                <Trash2 aria-hidden="true" className="size-4" />
                 Clear all
               </button>
             </div>
@@ -232,7 +303,7 @@ export default function ImageConverter() {
             )}
           </div>
 
-          <ol className="min-h-24 flex-1 divide-y divide-zinc-200 overflow-y-auto dark:divide-zinc-800">
+          <ol className="min-h-24 flex-1 divide-y divide-line overflow-y-auto">
             {items.map((it) => (
               <Row
                 key={it.id}
@@ -248,7 +319,7 @@ export default function ImageConverter() {
             ))}
           </ol>
 
-          <div className="space-y-3 border-t border-zinc-200 px-4 py-3 dark:border-zinc-800">
+          <div className="space-y-3 border-t border-line bg-sunken/60 px-4 py-3">
             {progress ? (
               <>
                 <ProgressBar
@@ -257,9 +328,10 @@ export default function ImageConverter() {
                 />
                 <button
                   type="button"
-                  className={secondary}
+                  className={`${secondary} w-full`}
                   onClick={() => (cancelled.current = true)}
                 >
+                  <Square aria-hidden="true" className="size-4" />
                   Stop
                 </button>
               </>
@@ -267,39 +339,46 @@ export default function ImageConverter() {
               <>
                 {upToDate && outputs.length > 0 ? (
                   <>
-                    <p className="text-sm text-zinc-600 dark:text-zinc-400" role="status">
+                    <p className="text-sm text-ink-2" role="status">
                       {formatBytes(inBytes)} → {formatBytes(outBytes)}
                       {failed > 0 && (
-                        <span className="text-red-700 dark:text-red-400">
-                          {' '}
-                          · {failed} couldn't be converted
-                        </span>
+                        <span className="text-danger"> · {failed} couldn't be converted</span>
                       )}
                     </p>
                     <DownloadButton
                       files={outputs.map((o) => ({ name: o.name, blob: o.out.blob }))}
                       zipName="converted-images.zip"
                     />
-                    <button type="button" className={`${smallButton} block`} onClick={run}>
+                    <button type="button" className={`${secondary} w-full`} onClick={run}>
+                      <RefreshCw aria-hidden="true" className="size-4" />
                       Convert again
                     </button>
                   </>
                 ) : (
                   <>
                     {(stale || (convertedWith !== null && missing > 0)) && (
-                      <p role="status" className="text-sm text-amber-700 dark:text-amber-400">
+                      <p
+                        role="status"
+                        className="rounded-lg border border-warn-line bg-warn-soft px-3 py-2 text-sm text-ink"
+                      >
                         {stale
                           ? 'Settings changed since the last convert.'
                           : `${missing} new ${missing === 1 ? 'image' : 'images'} added.`}{' '}
                         Convert again to update the files.
                       </p>
                     )}
-                    <button type="button" className={primary} onClick={run} disabled={!support}>
+                    <button
+                      type="button"
+                      className={`${primary} w-full`}
+                      onClick={run}
+                      disabled={!support}
+                    >
+                      <Wand2 aria-hidden="true" className="size-4" />
                       Convert {items.length} {items.length === 1 ? 'image' : 'images'}
                     </button>
                   </>
                 )}
-                <p className="text-xs text-zinc-500">
+                <p className="text-xs text-ink-3">
                   Everything happens on your device. Your originals aren't changed.
                 </p>
               </>
@@ -338,34 +417,38 @@ function Row({
   const change = total && item.file.size ? Math.round((total / item.file.size - 1) * 100) : 0
 
   return (
-    <li className={`flex gap-3 px-4 py-2 ${selected ? 'bg-blue-50 dark:bg-blue-950/30' : ''}`}>
+    <li
+      className={`flex gap-3 px-4 py-2.5 ${selected ? 'bg-accent-soft shadow-[inset_3px_0_0_var(--accent)]' : ''}`}
+    >
       <button
         type="button"
         onClick={onSelect}
         aria-pressed={selected}
         aria-label={`Preview ${item.file.name}`}
-        className="size-12 shrink-0 overflow-hidden rounded border border-zinc-200 bg-zinc-100 focus-visible:outline-2 focus-visible:outline-blue-600 dark:border-zinc-700 dark:bg-zinc-800"
+        className={`size-14 shrink-0 overflow-hidden rounded-lg border bg-sunken focus-visible:outline-2 focus-visible:outline-accent ${selected ? 'border-accent ring-1 ring-accent' : 'border-line'}`}
       >
         {thumbBlob ? (
           <Thumb blob={thumbBlob} />
         ) : (
-          <span className="text-[10px] font-semibold text-zinc-500">{kind.toUpperCase()}</span>
+          <span className="text-xs font-semibold text-ink-3">{kind.toUpperCase()}</span>
         )}
       </button>
       <div className="min-w-0 flex-1 text-sm">
         <button
           type="button"
           onClick={onSelect}
-          className="block w-full truncate text-left font-medium hover:underline focus-visible:outline-2 focus-visible:outline-blue-600"
+          className="block w-full truncate text-left font-medium hover:underline focus-visible:outline-2 focus-visible:outline-accent"
           title={item.file.name}
         >
           {item.file.name}
         </button>
         {result && 'error' in result ? (
-          <p className="text-xs text-red-700 dark:text-red-400">{result.error}</p>
+          <p className="mt-0.5 rounded-md bg-danger-soft px-2 py-1 text-xs font-medium text-danger">
+            {result.error}
+          </p>
         ) : first ? (
           <div
-            className={`text-xs text-zinc-600 dark:text-zinc-400 ${stale ? 'opacity-50' : ''}`}
+            className={`text-xs text-ink-2 ${stale ? 'opacity-50' : ''}`}
             title={stale ? 'From the last convert, before the settings changed' : undefined}
           >
             {names.map((n) => (
@@ -383,29 +466,24 @@ function Row({
             ))}
             <p>
               {formatBytes(item.file.size)} → {formatBytes(total)}{' '}
-              <span
-                className={
-                  change <= 0
-                    ? 'text-green-700 dark:text-green-400'
-                    : 'text-amber-700 dark:text-amber-400'
-                }
-              >
+              <span className={change <= 0 ? 'text-ok' : 'text-warn'}>
                 ({change > 0 ? '+' : ''}
                 {change}%)
               </span>
             </p>
           </div>
         ) : (
-          <p className="text-xs text-zinc-500">
+          <p className="text-xs text-ink-3">
             {kind === 'other' ? 'Image' : kind.toUpperCase()} · {formatBytes(item.file.size)}
           </p>
         )}
       </div>
-      <div className="flex shrink-0 flex-col items-end gap-1">
+      <div className="flex shrink-0 items-start gap-0.5">
         {first && !stale && (
           <button
             type="button"
-            className="text-xs font-medium text-blue-700 underline dark:text-blue-400"
+            className="inline-flex size-9 items-center justify-center rounded-md text-accent-text hover:bg-accent-soft"
+            title="Download"
             onClick={() =>
               downloadFiles(
                 names.map((n) => ({ name: n.name, blob: n.out.blob })),
@@ -414,17 +492,18 @@ function Row({
             }
             aria-label={`Download ${item.file.name} converted`}
           >
-            Download
+            <Download aria-hidden="true" className="size-4" />
           </button>
         )}
         <button
           type="button"
-          className="text-xs text-zinc-500 underline hover:text-zinc-900 disabled:opacity-50 dark:hover:text-zinc-100"
+          className="inline-flex size-9 items-center justify-center rounded-md text-ink-3 hover:bg-danger-soft hover:text-danger disabled:opacity-50"
           onClick={onRemove}
           disabled={busy}
+          title="Remove"
           aria-label={`Remove ${item.file.name}`}
         >
-          Remove
+          <Trash2 aria-hidden="true" className="size-4" />
         </button>
       </div>
     </li>

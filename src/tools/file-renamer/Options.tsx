@@ -7,8 +7,9 @@ import type {
   RenameOptions,
   SortOrder,
 } from './logic'
-import { inputClass, num } from '../../lib/formStyles'
-import { Field, Section } from '../../components/Form'
+import { chipButton, inputClass } from '../../lib/formStyles'
+import { cardClass, Check, Field, Section, SectionHeading } from '../../components/Form'
+import { NumberInput } from '../../components/NumberInput'
 
 interface Props {
   options: RenameOptions
@@ -43,11 +44,19 @@ export function Options({ options, onChange, regexError }: Props) {
 
   return (
     <div className="space-y-4">
-      <fieldset className="rounded-lg border border-zinc-200 p-4 dark:border-zinc-800">
-        <legend className="px-1 text-sm font-semibold">New name</legend>
+      <fieldset className={cardClass}>
+        <SectionHeading title="New name" />
         <Field
           label="Pattern"
           hint="{name} is the current name (after find and replace). The extension is added for you."
+          help={
+            <>
+              Type any text and mix in tokens. <code className="font-mono">{'{n}'}</code> counts up
+              from "Start at", <code className="font-mono">{'{date}'}</code> uses the date you pick
+              below. For example <code className="font-mono">Trip {'{n}'}</code> gives Trip 1, Trip
+              2… Advanced has more tokens, like {'{time}'}, {'{size}'} and {'{folder}'}.
+            </>
+          }
         >
           {(id) => (
             <input
@@ -60,13 +69,19 @@ export function Options({ options, onChange, regexError }: Props) {
             />
           )}
         </Field>
-        <div className="mt-2 flex flex-wrap gap-2" aria-label="Insert a token">
+        <div
+          className="mt-3 flex flex-wrap items-center gap-2"
+          role="group"
+          aria-label="Insert a token"
+        >
+          <span className="text-sm text-ink-3">Insert:</span>
           {TOKENS.map((t) => (
             <button
               key={t.token}
               type="button"
               onClick={() => insertToken(t.token)}
-              className="rounded border border-zinc-300 px-2 py-0.5 font-mono text-xs hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800"
+              className={chipButton}
+              aria-label={`Insert ${t.label.toLowerCase()} ${t.token}`}
               title={`Insert ${t.label.toLowerCase()}`}
             >
               {t.token}
@@ -75,7 +90,10 @@ export function Options({ options, onChange, regexError }: Props) {
         </div>
       </fieldset>
 
-      <Section title="Find and replace">
+      <Section
+        title="Find and replace"
+        help="Runs on the current name, before the pattern. Leave Find empty to skip it. Every match is replaced, not just the first."
+      >
         <Field label="Find">
           {(id) => (
             <input
@@ -99,70 +117,79 @@ export function Options({ options, onChange, regexError }: Props) {
             />
           )}
         </Field>
-        <div className="flex flex-wrap gap-4 text-sm sm:col-span-2">
-          <label className="inline-flex items-center gap-2">
-            <input
-              type="checkbox"
-              checked={options.matchCase}
-              onChange={(e) => set('matchCase', e.target.checked)}
-            />
-            Match case
-          </label>
-          <label className="inline-flex items-center gap-2">
-            <input
-              type="checkbox"
-              checked={options.useRegex}
-              onChange={(e) => set('useRegex', e.target.checked)}
-            />
-            Regular expression ($1 for groups)
-          </label>
+        <div className="flex flex-wrap gap-x-6 gap-y-2 sm:col-span-2">
+          <Check
+            label="Match case"
+            checked={options.matchCase}
+            onChange={(v) => set('matchCase', v)}
+          />
+          <Check
+            label="Regular expression ($1 for groups)"
+            checked={options.useRegex}
+            onChange={(v) => set('useRegex', v)}
+            help={
+              <>
+                Treats Find as a pattern. <code className="font-mono">\d+</code> matches any number,{' '}
+                <code className="font-mono">^</code> the start of the name and{' '}
+                <code className="font-mono">$</code> the end. Wrap part in brackets and use $1 in
+                Replace with to keep it, e.g. find <code className="font-mono">(\d+)</code>, replace
+                with <code className="font-mono">#$1</code>.
+              </>
+            }
+          />
         </div>
         {regexError && (
-          <p role="alert" className="text-sm text-red-700 sm:col-span-2 dark:text-red-400">
+          <p role="alert" className="text-sm text-danger sm:col-span-2">
             That regular expression isn't valid: {regexError}
           </p>
         )}
       </Section>
 
-      <Section title="Numbering and dates">
+      <Section title="Numbering and dates" description="Used by {n} and {date} in the pattern.">
         <div className="grid grid-cols-3 gap-3 sm:col-span-2">
           <Field label="Start at">
             {(id) => (
-              <input
+              <NumberInput
                 id={id}
-                type="number"
-                className={input}
+                name="Start at"
+                fallback={1}
                 value={options.numberStart}
-                onChange={(e) => set('numberStart', num(e.target.value, 1))}
+                onChange={(v) => set('numberStart', v)}
               />
             )}
           </Field>
-          <Field label="Step">
+          <Field label="Step" help="How much {n} goes up for each file. 2 gives 1, 3, 5…">
             {(id) => (
-              <input
+              <NumberInput
                 id={id}
-                type="number"
-                className={input}
+                name="Step"
+                fallback={1}
                 value={options.numberStep}
-                onChange={(e) => set('numberStep', num(e.target.value, 1))}
+                onChange={(v) => set('numberStep', v)}
               />
             )}
           </Field>
-          <Field label="Digits">
+          <Field
+            label="Digits"
+            help="Pads numbers with zeros so they sort correctly: 3 digits gives 001, 002 … 010. Most file browsers would otherwise put 10 before 2."
+          >
             {(id) => (
-              <input
+              <NumberInput
                 id={id}
-                type="number"
+                name="Digits"
+                fallback={1}
                 min={1}
                 max={10}
-                className={input}
                 value={options.numberPad}
-                onChange={(e) => set('numberPad', num(e.target.value, 1))}
+                onChange={(v) => set('numberPad', v)}
               />
             )}
           </Field>
         </div>
-        <Field label="Number files in this order">
+        <Field
+          label="Number files in this order"
+          help="Decides which file gets 1, which gets 2, and so on. Date modified is handy for photos copied from a phone."
+        >
           {(id) => (
             <select
               id={id}
@@ -176,7 +203,10 @@ export function Options({ options, onChange, regexError }: Props) {
             </select>
           )}
         </Field>
-        <Field label="Date for {date}">
+        <Field
+          label="Date for {date}"
+          help="Date modified is when the file was last saved. To use the date a photo was taken, turn on the EXIF option under Advanced."
+        >
           {(id) => (
             <div className="flex gap-2">
               <select
@@ -219,7 +249,10 @@ export function Options({ options, onChange, regexError }: Props) {
             </select>
           )}
         </Field>
-        <Field label="Extension">
+        <Field
+          label="Extension"
+          help="The part after the last dot, like jpg. Changing it doesn't convert the file: a PNG renamed to .jpg is still a PNG inside, and some apps may refuse it."
+        >
           {(id) => (
             <div className="flex gap-2">
               <select

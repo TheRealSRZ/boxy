@@ -1,36 +1,67 @@
+import { ArrowRight, ShieldCheck } from 'lucide-react'
 import { Link } from 'react-router'
 import { tools } from '../app/toolRegistry'
 
 export function Home() {
   return (
     <>
-      <section className="pb-10">
-        <h1 className="text-4xl font-semibold tracking-tight">
+      <section className="pb-8 sm:pb-10">
+        <p className="inline-flex items-center gap-1.5 rounded-full bg-ok-soft px-3 py-1 text-sm font-medium text-ok">
+          <ShieldCheck aria-hidden="true" className="size-4" />
+          Nothing is uploaded
+        </p>
+        <h1 className="mt-4 max-w-3xl text-3xl font-semibold tracking-tight sm:text-4xl">
           Handy file tools, right in your browser
         </h1>
-        <p className="mt-3 max-w-2xl text-lg text-zinc-600 dark:text-zinc-400">
-          Free and open source. Everything runs on your device, so your files are never uploaded.
+        <p className="mt-3 max-w-2xl text-lg text-ink-2">
+          Free and open source. Everything runs on your device, so your files stay with you.
         </p>
       </section>
 
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {tools.map((tool) => (
-          <li key={tool.id}>
-            <Link
-              to={`/${tool.id}`}
-              className="flex h-full flex-col rounded-lg border border-zinc-200 bg-white p-5 transition-colors hover:border-zinc-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-zinc-600"
-            >
-              <span className="font-medium">{tool.name}</span>
-              <span className="mt-1 flex-1 text-sm text-zinc-600 dark:text-zinc-400">
-                {tool.description}
-              </span>
-              <span className="mt-3 text-xs font-medium text-zinc-500">
-                {tool.status === 'ready' ? 'Open tool →' : 'Coming soon'}
-                {tool.optional ? ' · optional' : ''}
-              </span>
-            </Link>
-          </li>
-        ))}
+        {tools.map((tool) => {
+          const Icon = tool.icon
+          const ready = tool.status === 'ready'
+          return (
+            <li key={tool.id} className={`tone-${tool.accent}`}>
+              <Link
+                to={`/${tool.id}`}
+                className="group flex h-full flex-col rounded-xl border border-line bg-surface p-5 shadow-card hover:border-accent-line"
+              >
+                <span className="flex items-start justify-between gap-3">
+                  <span
+                    className={[
+                      'inline-flex size-11 items-center justify-center rounded-xl',
+                      ready ? 'bg-accent text-on-accent' : 'bg-accent-soft text-accent-text',
+                    ].join(' ')}
+                  >
+                    <Icon aria-hidden="true" className="size-6" />
+                  </span>
+                  <span
+                    className={[
+                      'rounded-full px-2.5 py-0.5 text-xs font-medium',
+                      ready ? 'bg-accent-soft text-accent-text' : 'bg-sunken text-ink-3',
+                    ].join(' ')}
+                  >
+                    {ready ? 'Ready' : `Coming in ${tool.milestone}`}
+                    {tool.optional ? ' · optional' : ''}
+                  </span>
+                </span>
+                <span className="mt-4 text-lg font-semibold">{tool.name}</span>
+                <span className="mt-1 flex-1 text-ink-2">{tool.description}</span>
+                {ready && (
+                  <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-accent-text">
+                    Open tool
+                    <ArrowRight
+                      aria-hidden="true"
+                      className="size-4 transition-transform duration-[var(--dur-fast)] group-hover:translate-x-0.5"
+                    />
+                  </span>
+                )}
+              </Link>
+            </li>
+          )
+        })}
       </ul>
     </>
   )

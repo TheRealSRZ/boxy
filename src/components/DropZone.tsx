@@ -1,4 +1,6 @@
+import { Upload } from 'lucide-react'
 import { useId, useRef, useState, type DragEvent } from 'react'
+import { useToast } from './toastContext'
 
 interface DropZoneProps {
   onFiles: (files: File[]) => void
@@ -8,6 +10,8 @@ interface DropZoneProps {
   /** Shown under the main line, e.g. "PNG, JPG or WebP" */
   hint?: string
   disabled?: boolean
+  /** Smaller layout once files have been added */
+  compact?: boolean
 }
 
 function matchesAccept(file: File, accept?: string): boolean {
@@ -25,17 +29,41 @@ function matchesAccept(file: File, accept?: string): boolean {
     })
 }
 
-export function DropZone({ onFiles, accept, multiple = true, hint, disabled }: DropZoneProps) {
+function listNames(files: File[]): string {
+  const names = files.slice(0, 3).map((f) => f.name)
+  return files.length > 3 ? `${names.join(', ')} and ${files.length - 3} more` : names.join(', ')
+}
+
+export function DropZone({
+  onFiles,
+  accept,
+  multiple = true,
+  hint,
+  disabled,
+  compact,
+}: DropZoneProps) {
   const inputId = useId()
   const inputRef = useRef<HTMLInputElement>(null)
   const [dragging, setDragging] = useState(false)
-  const [rejected, setRejected] = useState(0)
+  const notify = useToast()
 
   function take(list: FileList | null) {
     if (!list || disabled) return
     const all = Array.from(list)
     const ok = all.filter((f) => matchesAccept(f, accept))
-    setRejected(all.length - ok.length)
+    const skipped = all.filter((f) => !matchesAccept(f, accept))
+    if (skipped.length > 0)
+      notify({
+        kind: 'warning',
+        title: `Skipped ${skipped.length} ${skipped.length === 1 ? 'file' : 'files'} this tool can't open`,
+        detail: `${listNames(skipped)}.${hint ? ` It accepts ${hint}.` : ''}`,
+      })
+    if (!multiple && ok.length > 1)
+      notify({
+        kind: 'info',
+        title: 'Only one file at a time',
+        detail: `Using ${ok[0].name}.`,
+      })
     if (ok.length > 0) onFiles(multiple ? ok : ok.slice(0, 1))
   }
 
@@ -46,52 +74,68 @@ export function DropZone({ onFiles, accept, multiple = true, hint, disabled }: D
   }
 
   return (
-    <div>
-      <label
-        htmlFor={inputId}
-        onDragOver={(e) => {
-          e.preventDefault()
-          if (!disabled) setDragging(true)
-        }}
-        onDragLeave={() => setDragging(false)}
-        onDrop={onDrop}
+    <label
+      htmlFor={inputId}
+      onDragOver={(e) => {
+        e.preventDefault()
+        if (!disabled) setDragging(true)
+      }}
+      onDragLeave={() => setDragging(false)}
+      onDrop={onDrop}
+      className={[
+        'flex cursor-pointer items-center rounded-xl border-2 border-dashed text-center',
+        'focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent',
+        compact ? 'gap-3 px-4 py-3 text-left' : 'flex-col justify-center px-6 py-12',
+        dragging
+          ? 'border-accent bg-accent-soft'
+          : 'border-input bg-surface hover:border-accent hover:bg-accent-soft',
+        disabled ? 'pointer-events-none opacity-50' : '',
+      ].join(' ')}
+    >
+      <span
         className={[
-          'flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed px-6 py-10 text-center transition-colors',
-          'focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-blue-600',
-          dragging
-            ? 'border-blue-600 bg-blue-50 dark:bg-blue-950/40'
-            : 'border-zinc-300 hover:border-zinc-400 dark:border-zinc-700 dark:hover:border-zinc-600',
-          disabled ? 'pointer-events-none opacity-50' : '',
+          'inline-flex shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent-text',
+          compact ? 'size-9' : 'mb-3 size-12',
         ].join(' ')}
       >
-        <span className="font-medium">
-          {dragging
-            ? 'Drop to add'
-            : `Drop ${multiple ? 'files' : 'a file'} here, or click to choose`}
+        <Upload aria-hidden="true" className={compact ? 'size-4' : 'size-6'} />
+      </span>
+      <span className="min-w-0">
+        <span className="block font-medium text-ink">
+          {dragging ? (
+            'Drop to add'
+          ) : compact ? (
+            `Add more ${multiple ? 'files' : 'a file'}`
+          ) : (
+            <>
+              Drop {multiple ? 'files' : 'a file'} here, or{' '}
+              <span className="text-accent-text underline underline-offset-2">choose</span>
+            </>
+          )}
         </span>
-        {hint && <span className="mt-1 text-sm text-zinc-500">{hint}</span>}
-        <span className="mt-2 text-xs text-zinc-500">Files stay on your device.</span>
-        <input
-          ref={inputRef}
-          id={inputId}
-          type="file"
-          className="sr-only"
-          accept={accept}
-          multiple={multiple}
-          disabled={disabled}
-          onChange={(e) => {
-            take(e.target.files)
-            // Let the same file be picked again after it's removed
-            e.target.value = ''
-          }}
-        />
-      </label>
-      {rejected > 0 && (
-        <p role="status" className="mt-2 text-sm text-amber-700 dark:text-amber-400">
-          Skipped {rejected} {rejected === 1 ? 'file' : 'files'} this tool can't open.
-          {hint ? ` It accepts ${hint}.` : ''}
-        </p>
-      )}
-    </div>
+        {hint && (
+          <span className={`block text-sm text-ink-3 ${compact ? 'truncate' : 'mt-1'}`}>
+            {hint}
+          </span>
+        )}
+        {!compact && (
+          <span className="mt-2 block text-xs text-ink-3">Files stay on your device.</span>
+        )}
+      </span>
+      <input
+        ref={inputRef}
+        id={inputId}
+        type="file"
+        className="sr-only"
+        accept={accept}
+        multiple={multiple}
+        disabled={disabled}
+        onChange={(e) => {
+          take(e.target.files)
+          // Let the same file be picked again after it's removed
+          e.target.value = ''
+        }}
+      />
+    </label>
   )
 }

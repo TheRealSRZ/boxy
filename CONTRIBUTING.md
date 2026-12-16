@@ -15,6 +15,14 @@ Thanks for helping out. Boxy is a static site: every tool must run fully in the 
 - Import shared code from `src/components/` and `src/lib/`, never from another tool's folder.
 - Load heavy libraries (ffmpeg.wasm, pdf.js) only inside the tool, so they download only when someone opens it.
 
+## Look and feel
+
+- Use the colour tokens from `src/index.css` (`bg-surface`, `text-ink-2`, `bg-accent`, `text-danger`…), never raw Tailwind palette colours, so light and dark mode keep working. Each tool gets its own accent with `accent` in `src/app/toolRegistry.ts`.
+- Shared class names for inputs and buttons live in `src/lib/formStyles.ts`.
+- Report anything that goes wrong with `useToast()` from `src/components/toastContext.ts`: name the problem and how to fix it.
+- Add extra explanations with `help` on `Field`, `Section` and `Check` (a "?" tooltip), not with longer labels.
+- Use `NumberInput` for numbers: it fixes out-of-range values when the box loses focus and says what it changed.
+
 ## Before you push
 
 ```bash

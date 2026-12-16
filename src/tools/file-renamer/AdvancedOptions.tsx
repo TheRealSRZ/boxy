@@ -14,8 +14,10 @@ import {
 } from './logic'
 import { renamerPresets } from './presets'
 import { PresetsPanel } from '../../components/PresetsPanel'
-import { inputClass, num, smallButton } from '../../lib/formStyles'
-import { Check, Field, Section } from '../../components/Form'
+import { Download, Plus, RotateCcw, Trash2 } from 'lucide-react'
+import { chipButton, inputClass, smallButton, textButton } from '../../lib/formStyles'
+import { cardClass, Check, Field, Section, SectionHeading } from '../../components/Form'
+import { NumberInput } from '../../components/NumberInput'
 
 interface Props {
   options: RenameOptions
@@ -41,8 +43,9 @@ export function AdvancedOptions({ options, onChange, rows, inFolder }: Props) {
         <button
           type="button"
           onClick={() => onChange({ ...options, advanced: DEFAULT_ADVANCED })}
-          className="text-sm text-zinc-600 underline hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+          className={textButton}
         >
+          <RotateCcw aria-hidden="true" className="size-4" />
           Reset advanced
         </button>
       </div>
@@ -50,6 +53,7 @@ export function AdvancedOptions({ options, onChange, rows, inFolder }: Props) {
       <Section
         title="Which files"
         description="Rename only some of the files. The rest keep their names."
+        help="Files left out still count for clashes, so two files can't end up with the same name. They don't get a number from {n}."
       >
         <Field
           label="Only files matching"
@@ -84,11 +88,12 @@ export function AdvancedOptions({ options, onChange, rows, inFolder }: Props) {
         </div>
       </Section>
 
-      <fieldset className="rounded-lg border border-zinc-200 p-4 dark:border-zinc-800">
-        <legend className="px-1 text-sm font-semibold">More find and replace rules</legend>
-        <p className="-mt-1 mb-3 text-xs text-zinc-500">
-          Run in order after the basic find and replace.
-        </p>
+      <fieldset className={cardClass}>
+        <SectionHeading
+          title="More find and replace rules"
+          description="Run in order after the basic find and replace."
+          help="Each rule works on the result of the one before. Use several simple rules instead of one long regular expression: they're easier to check in the preview."
+        />
         <ol className="space-y-3">
           {adv.rules.map((rule, i) => {
             const update = (patch: Partial<typeof rule>) =>
@@ -99,7 +104,7 @@ export function AdvancedOptions({ options, onChange, rows, inFolder }: Props) {
             return (
               <li
                 key={i}
-                className="rounded-md border border-zinc-200 p-3 dark:border-zinc-800"
+                className="rounded-lg border border-line bg-sunken/60 p-3"
                 aria-label={`Rule ${i + 1}`}
               >
                 <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
@@ -130,10 +135,11 @@ export function AdvancedOptions({ options, onChange, rows, inFolder }: Props) {
                     }
                     aria-label={`Remove rule ${i + 1}`}
                   >
+                    <Trash2 aria-hidden="true" className="size-4" />
                     Remove
                   </button>
                 </div>
-                <div className="mt-2 flex flex-wrap gap-4">
+                <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1">
                   <Check
                     label="Match case"
                     checked={rule.matchCase}
@@ -159,6 +165,7 @@ export function AdvancedOptions({ options, onChange, rows, inFolder }: Props) {
           className={`${smallButton} mt-3`}
           onClick={() => set('rules', [...adv.rules, { ...DEFAULT_RULE }])}
         >
+          <Plus aria-hidden="true" className="size-4" />
           Add rule
         </button>
       </fieldset>
@@ -166,29 +173,30 @@ export function AdvancedOptions({ options, onChange, rows, inFolder }: Props) {
       <Section
         title="Remove and insert"
         description="Counted in characters of the name, without the extension."
+        help='For "IMG_0042", removing 4 from the start gives "0042". Insert "x" after 3 characters from the start of "abcdef" gives "abcxdef".'
       >
         <div className="grid grid-cols-2 gap-3">
           <Field label="Remove from start">
             {(id) => (
-              <input
+              <NumberInput
                 id={id}
-                type="number"
+                name="Remove from start"
+                fallback={0}
                 min={0}
-                className={inputClass}
                 value={adv.removeFirst}
-                onChange={(e) => set('removeFirst', Math.max(0, num(e.target.value, 0)))}
+                onChange={(v) => set('removeFirst', v)}
               />
             )}
           </Field>
           <Field label="Remove from end">
             {(id) => (
-              <input
+              <NumberInput
                 id={id}
-                type="number"
+                name="Remove from end"
+                fallback={0}
                 min={0}
-                className={inputClass}
                 value={adv.removeLast}
-                onChange={(e) => set('removeLast', Math.max(0, num(e.target.value, 0)))}
+                onChange={(v) => set('removeLast', v)}
               />
             )}
           </Field>
@@ -196,25 +204,25 @@ export function AdvancedOptions({ options, onChange, rows, inFolder }: Props) {
         <div className="grid grid-cols-2 gap-3">
           <Field label="Remove starting at" hint="0 = off">
             {(id) => (
-              <input
+              <NumberInput
                 id={id}
-                type="number"
+                name="Remove starting at"
+                fallback={0}
                 min={0}
-                className={inputClass}
                 value={adv.removeFrom}
-                onChange={(e) => set('removeFrom', Math.max(0, num(e.target.value, 0)))}
+                onChange={(v) => set('removeFrom', v)}
               />
             )}
           </Field>
           <Field label="How many">
             {(id) => (
-              <input
+              <NumberInput
                 id={id}
-                type="number"
+                name="How many"
+                fallback={0}
                 min={0}
-                className={inputClass}
                 value={adv.removeCount}
-                onChange={(e) => set('removeCount', Math.max(0, num(e.target.value, 0)))}
+                onChange={(v) => set('removeCount', v)}
               />
             )}
           </Field>
@@ -246,13 +254,13 @@ export function AdvancedOptions({ options, onChange, rows, inFolder }: Props) {
           </Field>
           <Field label="After characters">
             {(id) => (
-              <input
+              <NumberInput
                 id={id}
-                type="number"
+                name="After characters"
+                fallback={0}
                 min={0}
-                className={inputClass}
                 value={adv.insertOffset}
-                onChange={(e) => set('insertOffset', Math.max(0, num(e.target.value, 0)))}
+                onChange={(v) => set('insertOffset', v)}
               />
             )}
           </Field>
@@ -287,7 +295,11 @@ export function AdvancedOptions({ options, onChange, rows, inFolder }: Props) {
             onChange={(v) => set('trimSpaces', v)}
           />
         </div>
-        <Field label="Word separators" hint="Spaces, _ - and . between words">
+        <Field
+          label="Word separators"
+          hint="Spaces, _ - and . between words"
+          help="Underscores or hyphens are safest for websites and command lines, where spaces can cause trouble."
+        >
           {(id) => (
             <select
               id={id}
@@ -306,20 +318,22 @@ export function AdvancedOptions({ options, onChange, rows, inFolder }: Props) {
         </Field>
         <Field label="Pad numbers in the name" hint="ep1 → ep01 with 2 digits. 0 = off">
           {(id) => (
-            <input
+            <NumberInput
               id={id}
-              type="number"
+              name="Pad numbers"
+              fallback={0}
               min={0}
               max={10}
-              className={inputClass}
               value={adv.padNumbersTo}
-              onChange={(e) =>
-                set('padNumbersTo', Math.max(0, Math.min(10, num(e.target.value, 0))))
-              }
+              onChange={(v) => set('padNumbersTo', v)}
             />
           )}
         </Field>
-        <Field label="Naming style" hint="Applied to the whole new name, after the pattern">
+        <Field
+          label="Naming style"
+          hint="Applied to the whole new name, after the pattern"
+          help="snake_case and kebab-case are common for code and web files. camelCase and PascalCase join words with capitals and no separators."
+        >
           {(id) => (
             <select
               id={id}
@@ -340,7 +354,10 @@ export function AdvancedOptions({ options, onChange, rows, inFolder }: Props) {
       </Section>
 
       <Section title="Numbering and order">
-        <Field label="Number style for {n}">
+        <Field
+          label="Number style for {n}"
+          help="Letters go a … z, then aa, ab. Roman numerals suit chapters or volumes."
+        >
           {(id) => (
             <select
               id={id}
@@ -355,7 +372,10 @@ export function AdvancedOptions({ options, onChange, rows, inFolder }: Props) {
             </select>
           )}
         </Field>
-        <Field label="Sort by">
+        <Field
+          label="Sort by"
+          help="Overrides the order chosen under Basic. Sorting only changes the numbering; files keep their place in the list."
+        >
           {(id) => (
             <select
               id={id}
@@ -385,6 +405,7 @@ export function AdvancedOptions({ options, onChange, rows, inFolder }: Props) {
         <Field
           label="Custom date format"
           hint="YYYY YY MMMM MMM MM M DD D dddd ddd HH mm ss. [text] is kept as is."
+          help="Replaces the Basic date format when filled in. MMMM is the month name (December), dddd the weekday (Wednesday), HH the hour from 00 to 23. Write YYYY-MM-DD [at] HH.mm for 2026-12-16 at 14.30."
         >
           {(id) => (
             <input
@@ -402,22 +423,27 @@ export function AdvancedOptions({ options, onChange, rows, inFolder }: Props) {
             label="Use a photo's date taken (EXIF) for {date} and {time}, when it has one"
             checked={adv.useDateTaken}
             onChange={(v) => set('useDateTaken', v)}
+            help="Cameras and phones store when a photo was taken inside the file. Copying a photo changes its modified date but not this one. Files without it use the date modified."
           />
         </div>
         <div className="sm:col-span-2">
           <p className="mb-2 text-sm font-medium">More pattern tokens</p>
+          <p className="mb-3 text-xs text-ink-3">
+            Press a token to add it to the end of the pattern.
+          </p>
           <ul className="grid gap-1.5 sm:grid-cols-2">
             {TOKEN_HELP.filter((t) => t.advanced).map((t) => (
-              <li key={t.token} className="flex items-start gap-2 text-xs">
+              <li key={t.token} className="flex items-start gap-2 text-sm">
                 <button
                   type="button"
-                  className="shrink-0 rounded border border-zinc-300 px-1.5 py-0.5 font-mono hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800"
+                  className={`${chipButton} shrink-0`}
                   onClick={() => addToken(t.token)}
+                  aria-label={`Add ${t.token} to the pattern`}
                   title="Add to the end of the pattern"
                 >
                   {t.token}
                 </button>
-                <span className="pt-0.5 text-zinc-600 dark:text-zinc-400">
+                <span className="pt-1 text-ink-2">
                   {t.text}
                   {t.token === '{folder}' && !inFolder ? ' (empty now)' : ''}
                 </span>
@@ -427,8 +453,11 @@ export function AdvancedOptions({ options, onChange, rows, inFolder }: Props) {
         </div>
       </Section>
 
-      <fieldset className="rounded-lg border border-zinc-200 p-4 dark:border-zinc-800">
-        <legend className="px-1 text-sm font-semibold">New names from a list</legend>
+      <fieldset className={cardClass}>
+        <SectionHeading
+          title="New names from a list"
+          help="Paste a column from a spreadsheet to give every file a name of your own. Extra lines are ignored; files past the end of the list keep their name."
+        />
         <Field
           label="One name per line"
           hint="Line 1 goes to the first file in numbering order, and so on. It replaces {name}; the pattern and extension still apply. Blank lines keep the name."
@@ -447,15 +476,19 @@ export function AdvancedOptions({ options, onChange, rows, inFolder }: Props) {
       </fieldset>
 
       <Section title="Limits and clashes">
-        <Field label="Longest name" hint="Characters, without the extension. 0 = no limit">
+        <Field
+          label="Longest name"
+          hint="Characters, without the extension. 0 = no limit"
+          help="Long names get cut at the end. Useful for old systems, USB sticks or music players that can't show long names."
+        >
           {(id) => (
-            <input
+            <NumberInput
               id={id}
-              type="number"
+              name="Longest name"
+              fallback={0}
               min={0}
-              className={inputClass}
               value={adv.maxLength}
-              onChange={(e) => set('maxLength', Math.max(0, num(e.target.value, 0)))}
+              onChange={(v) => set('maxLength', v)}
             />
           )}
         </Field>
@@ -464,6 +497,7 @@ export function AdvancedOptions({ options, onChange, rows, inFolder }: Props) {
             label='Fix clashing names by adding " (2)", " (3)"…'
             checked={adv.autoFixDuplicates}
             onChange={(v) => set('autoFixDuplicates', v)}
+            help="Two files can't share a name in one folder. With this on, the second one gets (2) instead of blocking the save. The preview marks every name that was changed this way."
           />
           <Check
             label="Normalize extensions (jpeg → jpg, tiff → tif, htm → html)"
@@ -506,6 +540,7 @@ function Presets({
           )
         }
       >
+        <Download aria-hidden="true" className="size-4" />
         Download old and new names (CSV)
       </button>
     </PresetsPanel>
