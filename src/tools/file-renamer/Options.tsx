@@ -1,4 +1,4 @@
-import { useId, useRef, type ReactNode } from 'react'
+import { useRef } from 'react'
 import type {
   CaseMode,
   DateFormat,
@@ -7,6 +7,8 @@ import type {
   RenameOptions,
   SortOrder,
 } from './logic'
+import { inputClass, num } from './styles'
+import { Field, Section } from './ui'
 
 interface Props {
   options: RenameOptions
@@ -14,38 +16,7 @@ interface Props {
   regexError?: string
 }
 
-const input =
-  'w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-600 dark:border-zinc-700 dark:bg-zinc-900'
-
-function Field({
-  label,
-  children,
-  hint,
-}: {
-  label: string
-  children: (id: string) => ReactNode
-  hint?: string
-}) {
-  const id = useId()
-  return (
-    <div>
-      <label htmlFor={id} className="mb-1 block text-sm font-medium">
-        {label}
-      </label>
-      {children(id)}
-      {hint && <p className="mt-1 text-xs text-zinc-500">{hint}</p>}
-    </div>
-  )
-}
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <fieldset className="rounded-lg border border-zinc-200 p-4 dark:border-zinc-800">
-      <legend className="px-1 text-sm font-semibold">{title}</legend>
-      <div className="grid gap-3 sm:grid-cols-2">{children}</div>
-    </fieldset>
-  )
-}
+const input = inputClass
 
 const TOKENS = [
   { token: '{name}', label: 'Name' },
@@ -58,8 +29,6 @@ export function Options({ options, onChange, regexError }: Props) {
   const patternRef = useRef<HTMLInputElement>(null)
   const set = <K extends keyof RenameOptions>(key: K, value: RenameOptions[K]) =>
     onChange({ ...options, [key]: value })
-  const num = (v: string, fallback: number) =>
-    v === '' || Number.isNaN(Number(v)) ? fallback : Number(v)
 
   function insertToken(token: string) {
     const el = patternRef.current
