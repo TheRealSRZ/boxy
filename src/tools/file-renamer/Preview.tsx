@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { Issue, RenameRow } from './logic'
 
 const ISSUE_TEXT: Record<Issue, string> = {
@@ -8,14 +9,20 @@ const ISSUE_TEXT: Record<Issue, string> = {
 
 const LIMIT = 500
 
-export function Preview({ rows }: { rows: RenameRow[] }) {
-  if (rows.length === 0) return null
+/**
+ * Before → after list. Sits in a sticky sidebar on wide screens, so it stays in
+ * view while the rules are edited. `footer` holds the save button.
+ */
+export function Preview({ rows, footer }: { rows: RenameRow[]; footer?: ReactNode }) {
   const changed = rows.filter((r) => r.changed).length
   const problems = rows.filter((r) => r.issues.length > 0).length
 
   return (
-    <section aria-labelledby="preview-heading">
-      <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
+    <section
+      aria-labelledby="preview-heading"
+      className="flex max-h-[32rem] flex-col rounded-lg border border-zinc-200 bg-white lg:max-h-[calc(100dvh-10rem)] dark:border-zinc-800 dark:bg-zinc-900"
+    >
+      <div className="border-b border-zinc-200 px-4 py-3 dark:border-zinc-800">
         <h2 id="preview-heading" className="font-semibold">
           Preview
         </h2>
@@ -29,53 +36,53 @@ export function Preview({ rows }: { rows: RenameRow[] }) {
           )}
         </p>
       </div>
-      <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
-        <table className="w-full text-left text-sm">
-          <thead className="bg-zinc-100 text-xs text-zinc-600 dark:bg-zinc-900 dark:text-zinc-400">
-            <tr>
-              <th scope="col" className="w-10 px-3 py-2 font-medium">
-                #
-              </th>
-              <th scope="col" className="px-3 py-2 font-medium">
-                Current name
-              </th>
-              <th scope="col" className="px-3 py-2 font-medium">
-                New name
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
-            {rows.slice(0, LIMIT).map((r, i) => (
-              <tr key={r.index} className={r.issues.length ? 'bg-red-50 dark:bg-red-950/30' : ''}>
-                <td className="px-3 py-1.5 text-zinc-500 tabular-nums">{i + 1}</td>
-                <td
-                  className="max-w-0 truncate px-3 py-1.5 font-mono text-zinc-600 dark:text-zinc-400"
-                  title={r.original}
-                >
-                  {r.original}
-                </td>
-                <td className="max-w-0 px-3 py-1.5">
-                  <span
-                    className={`block truncate font-mono ${r.changed ? 'font-medium' : 'text-zinc-500'}`}
-                    title={r.next}
-                  >
+
+      <ol className="min-h-0 flex-1 divide-y divide-zinc-200 overflow-y-auto dark:divide-zinc-800">
+        {rows.slice(0, LIMIT).map((r, i) => (
+          <li
+            key={r.index}
+            className={`flex gap-3 px-4 py-2.5 ${r.issues.length ? 'bg-red-50 dark:bg-red-950/30' : ''}`}
+          >
+            <span className="w-6 shrink-0 pt-0.5 text-right text-xs text-zinc-400 tabular-nums">
+              {i + 1}
+            </span>
+            <div className="min-w-0 flex-1 font-mono text-sm">
+              <p className="truncate text-zinc-500" title={r.original}>
+                <span className="sr-only">From </span>
+                {r.original}
+              </p>
+              {r.changed ? (
+                <p className="flex gap-1.5">
+                  <span aria-hidden="true" className="text-blue-600 dark:text-blue-400">
+                    →
+                  </span>
+                  <span className="sr-only">to </span>
+                  <span className="min-w-0 truncate font-medium" title={r.next}>
                     {r.next || '(empty)'}
                   </span>
-                  {r.issues.length > 0 && (
-                    <span className="block text-xs text-red-700 dark:text-red-400">
-                      {r.issues.map((x) => ISSUE_TEXT[x]).join(' · ')}
-                    </span>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      {rows.length > LIMIT && (
-        <p className="mt-2 text-xs text-zinc-500">
-          Showing the first {LIMIT}. All {rows.length} files will be renamed.
-        </p>
+                </p>
+              ) : (
+                <p className="font-sans text-xs text-zinc-400">No change</p>
+              )}
+              {r.issues.length > 0 && (
+                <p className="font-sans text-xs text-red-700 dark:text-red-400">
+                  {r.issues.map((x) => ISSUE_TEXT[x]).join(' · ')}
+                </p>
+              )}
+            </div>
+          </li>
+        ))}
+        {rows.length > LIMIT && (
+          <li className="px-4 py-2.5 text-xs text-zinc-500">
+            Showing the first {LIMIT}. All {rows.length} files will be renamed.
+          </li>
+        )}
+      </ol>
+
+      {footer && (
+        <div className="space-y-2 border-t border-zinc-200 px-4 py-3 dark:border-zinc-800">
+          {footer}
+        </div>
       )}
     </section>
   )

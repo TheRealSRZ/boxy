@@ -17,7 +17,7 @@ export function Layout() {
         Skip to content
       </a>
       <header className="border-b border-zinc-200 dark:border-zinc-800">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-3 px-6 py-4">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-6 py-4">
           <Link to="/" className="text-lg font-semibold tracking-tight">
             Boxy
           </Link>
@@ -31,13 +31,13 @@ export function Layout() {
       <main
         id="main"
         tabIndex={-1}
-        className="mx-auto w-full max-w-5xl flex-1 px-6 py-10 outline-none"
+        className="mx-auto w-full max-w-6xl flex-1 px-6 py-10 outline-none"
       >
         <Outlet />
       </main>
 
       <footer className="border-t border-zinc-200 dark:border-zinc-800">
-        <div className="mx-auto flex max-w-5xl flex-wrap gap-x-4 gap-y-1 px-6 py-6 text-sm text-zinc-500">
+        <div className="mx-auto flex max-w-6xl flex-wrap gap-x-4 gap-y-1 px-6 py-6 text-sm text-zinc-500">
           <span>Your files never leave your device.</span>
           <a
             className="underline hover:text-zinc-900 dark:hover:text-zinc-100"
