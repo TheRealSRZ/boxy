@@ -1,7 +1,7 @@
 import { presetStore, type PresetStore } from '../../lib/presets'
 import { DEFAULT_IMAGES_OPTIONS, type ImagesOptions } from './lib/images'
 import { DEFAULT_MERGE_OPTIONS, type MergeOptions } from './lib/merge'
-import { DEFAULT_DOC_INFO, type DocInfo } from './lib/pdfDoc'
+import { DEFAULT_DOC_INFO, type DocInfo } from '../../lib/pdfDoc'
 import { DEFAULT_SPLIT_OPTIONS, type SplitOptions } from './lib/split'
 import { DEFAULT_TO_IMAGES_OPTIONS, type ToImagesOptions } from './lib/toImages'
 

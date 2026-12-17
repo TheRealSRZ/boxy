@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { decodeImage, type Decoded } from '../../../lib/imageDecode'
 import { layoutPage, type ImagesOptions } from '../lib/images'
-import { PAPER } from '../lib/pdfDoc'
+import { PAPER } from '../../../lib/pdfDoc'
 
 const BOX = 240
 

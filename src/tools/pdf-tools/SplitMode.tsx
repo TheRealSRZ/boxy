@@ -12,13 +12,13 @@ import { useToast } from '../../components/toastContext'
 import { downloadBlob } from '../../lib/download'
 import { formatBytes } from '../../lib/format'
 import { primaryButton, secondaryButton, smallButton } from '../../lib/formStyles'
-import { Choices, PatternField, ProtectSection, RemoveButton } from './components/Controls'
-import { SettingsArea, SidePanel, StaleNote, Workspace } from './components/Layout'
+import { Choices, PatternField, ProtectSection, RemoveButton } from '../../components/Controls'
+import { SettingsArea, SidePanel, StaleNote, Workspace } from '../../components/ToolLayout'
 import { PageGrid } from './components/PageGrid'
 import { PageListInput, PdfRowInfo } from './components/PdfRow'
 import { usePdfFiles, type PdfItem } from './components/usePdfFiles'
-import { formatPages, parsePages } from './lib/pages'
-import { openDoc, readBookmarks } from './lib/pdfjs'
+import { formatPages, parsePages } from '../../lib/pages'
+import { openDoc, readBookmarks } from '../../lib/pdfjs'
 import {
   countSplitAdvanced,
   DEFAULT_SPLIT_OPTIONS,

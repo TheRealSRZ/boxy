@@ -1,8 +1,8 @@
 import { Eye, EyeOff, KeyRound, Trash2 } from 'lucide-react'
 import { useId, useRef, useState, type ReactNode } from 'react'
-import { Field, Section } from '../../../components/Form'
-import { HelpTip } from '../../../components/HelpTip'
-import { chipButton, choiceClass, inputClass, smallButton } from '../../../lib/formStyles'
+import { Field, Section } from './Form'
+import { HelpTip } from './HelpTip'
+import { chipButton, choiceClass, inputClass, smallButton } from '../lib/formStyles'
 import type { DocInfo } from '../lib/pdfDoc'
 
 export interface Choice<T extends string | number> {
@@ -228,11 +228,14 @@ export function UnlockForm({
   wrong,
   busy,
   onUnlock,
+  what = 'PDF',
 }: {
   fileName: string
   wrong?: boolean
   busy?: boolean
   onUnlock: (password: string) => void
+  /** What needs the password, e.g. "document" */
+  what?: string
 }) {
   const [password, setPassword] = useState('')
   const id = useId()
@@ -245,7 +248,7 @@ export function UnlockForm({
       }}
     >
       <label htmlFor={id} className="block text-xs font-medium text-warn">
-        {wrong ? "That password isn't right. Try again:" : 'This PDF needs its password:'}
+        {wrong ? "That password isn't right. Try again:" : `This ${what} needs its password:`}
       </label>
       <div className="flex flex-wrap gap-1.5">
         <div className="min-w-32 flex-1">

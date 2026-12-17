@@ -15,8 +15,8 @@ import {
   FileNameField,
   ProtectSection,
   RemoveButton,
-} from './components/Controls'
-import { SettingsArea, SidePanel, StaleNote, Workspace } from './components/Layout'
+} from '../../components/Controls'
+import { SettingsArea, SidePanel, StaleNote, Workspace } from '../../components/ToolLayout'
 import { PageListInput, PdfRowInfo } from './components/PdfRow'
 import { SortableList } from './components/SortableList'
 import { moveItem } from './lib/list'
@@ -29,8 +29,8 @@ import {
   type MergeOptions,
   type Rotation,
 } from './lib/merge'
-import { pagesOrAll, safeFileName } from './lib/pages'
-import { PAPER } from './lib/pdfDoc'
+import { pagesOrAll, safeFileName } from '../../lib/pages'
+import { PAPER } from '../../lib/pdfDoc'
 import { keepPassword, mergePresets } from './presets'
 
 const PDF_ACCEPT = 'application/pdf,.pdf'

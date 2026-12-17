@@ -1,6 +1,6 @@
 import { Check, X } from 'lucide-react'
 import { memo } from 'react'
-import { PdfThumb } from './PdfThumb'
+import { PdfThumb } from '../../../components/PdfThumb'
 
 /**
  * Every page of a PDF as a thumbnail. Shows which file each page goes to; when

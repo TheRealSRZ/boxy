@@ -11,12 +11,12 @@ import { useToast } from '../../components/toastContext'
 import { dedupeNames, downloadFiles } from '../../lib/download'
 import { formatBytes } from '../../lib/format'
 import { primaryButton, secondaryButton } from '../../lib/formStyles'
-import { Choices, PatternField, RemoveButton } from './components/Controls'
-import { SettingsArea, SidePanel, StaleNote, Workspace } from './components/Layout'
+import { Choices, PatternField, RemoveButton } from '../../components/Controls'
+import { SettingsArea, SidePanel, StaleNote, Workspace } from '../../components/ToolLayout'
 import { PageListInput, PdfRowInfo } from './components/PdfRow'
 import { usePdfFiles, type PdfItem } from './components/usePdfFiles'
-import { pagesOrAll } from './lib/pages'
-import { openDoc, renderPage } from './lib/pdfjs'
+import { pagesOrAll } from '../../lib/pages'
+import { openDoc, renderPage } from '../../lib/pdfjs'
 import {
   countToImagesAdvanced,
   DEFAULT_TO_IMAGES_OPTIONS,
