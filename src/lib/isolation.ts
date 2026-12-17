@@ -1,7 +1,7 @@
 /**
  * Cross-origin isolation, which browsers require before a page may use
  * SharedArrayBuffer (and so threaded WebAssembly, like LibreOffice). GitHub
- * Pages can't send the headers that turn it on, so public/sw.js adds them.
+ * Pages can't send the headers that turn it on, so src/sw.js (built to dist/sw.js) adds them.
  */
 
 const BASE = import.meta.env.BASE_URL

@@ -74,11 +74,9 @@ export function regionRenderer(pdf: PDFDocumentProxy) {
       const vp = page.getViewport({ scale: 1 })
       // 200 DPI, kept under about 16 million pixels for phones
       const scale = Math.min(200 / 72, Math.sqrt(16_000_000 / (vp.width * vp.height)))
-      last = {
-        index: pageIndex,
-        canvas: await renderPage(page, { scale, annotations: false }),
-        scale,
-      }
+      const canvas = await renderPage(page, { scale, annotations: false })
+      // renderPage may draw smaller than asked for a page of extreme size
+      last = { index: pageIndex, canvas, scale: canvas.width / Math.max(vp.width, 1) }
     }
     const { canvas: page, scale } = last
     const x = Math.max(0, Math.floor(r.x0 * scale))

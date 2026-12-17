@@ -1,3 +1,4 @@
+import { safeFileName } from '../../../lib/pages'
 /** Settings for DOCX to PDF, and the LibreOffice export settings they become */
 
 export type ImageQuality = 'lossless' | 'high' | 'balanced' | 'small'
@@ -120,5 +121,5 @@ export function pdfName(fileName: string): string {
     /\.(docx|docm|dotx|dotm|doc|dot|odt|ott|rtf|txt|wpd|wps|pages)$/i,
     '',
   )
-  return `${base || 'document'}.pdf`
+  return `${safeFileName(base, 'document')}.pdf`
 }

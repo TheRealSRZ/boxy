@@ -53,7 +53,20 @@ export async function pickFolder(): Promise<FolderContents | null> {
   return { dir, files, folderNames }
 }
 
+/** Whether anything (a file or a folder) already has this name */
+async function taken(dir: FsDirHandle, name: string): Promise<boolean> {
+  try {
+    await dir.getFileHandle(name)
+    return true
+  } catch (e) {
+    return !(e instanceof DOMException && e.name === 'NotFoundError')
+  }
+}
+
 async function moveOne(dir: FsDirHandle, from: string, to: string): Promise<void> {
+  // Never write over a file: one made after the folder was opened, or one whose
+  // name only looks different (é written two ways is one name on a Mac)
+  if (await taken(dir, to)) throw new Error(`Something named "${to}" is already in the folder.`)
   const handle = await dir.getFileHandle(from)
   if (typeof handle.move === 'function') {
     await handle.move(to)

@@ -150,3 +150,18 @@ describe('planMoves', () => {
     ])
   })
 })
+
+describe('sanitize: names that are unsafe on Windows or look like something else', () => {
+  it('renames Windows device names whatever their extension', () => {
+    expect(sanitize('CON.tar.gz')).toBe('CON_.tar.gz')
+    expect(sanitize('nul .txt')).toBe('nul_.txt')
+    expect(sanitize('CONIN$.txt')).toBe('CONIN$_.txt')
+    expect(sanitize('com1')).toBe('com1_')
+    expect(sanitize('console.txt')).toBe('console.txt')
+  })
+
+  it('removes direction marks and C1 control characters', () => {
+    expect(sanitize('a\u202egpj.exe')).toBe('agpj.exe')
+    expect(sanitize('a\u0085b.txt')).toBe('a_b.txt')
+  })
+})

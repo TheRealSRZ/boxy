@@ -15,6 +15,18 @@ Thanks for helping out. Boxy is a static site: every tool must run fully in the 
 - Import shared code from `src/components/` and `src/lib/`, never from another tool's folder.
 - Load heavy libraries (ffmpeg.wasm, pdf.js) only inside the tool, so they download only when someone opens it.
 
+## Security
+
+Files people open here are untrusted. The site is on a `<user>.github.io` origin it shares with the owner's other Pages sites, so localStorage and Cache Storage aren't private to Boxy either.
+
+- Render file names, metadata and document text as React text. Never use `dangerouslySetInnerHTML` or `innerHTML`, and never put file content in an `href`.
+- Check the size a file claims before allocating for it (see `MAX_PIXELS` in `src/lib/imageDecode.ts` and `MAX_PAGES` in `src/lib/pages.ts`), and cap anything that unpacks (ZIP parts, WOFF tables).
+- Regular expressions that run on file content must take linear time: use `[^<>]*` rather than `[^>]*` or lazy `[\s\S]*?` scans over XML.
+- Name downloads and ZIP entries through `safeName` in `src/lib/download.ts` (it's applied in `downloadBlob` and `zipFiles`).
+- Treat saved presets as untrusted: `presetStore` drops values whose type doesn't match the defaults.
+- Everything runs from this site. The Content-Security-Policy is in `vite.config.ts`: a new cross-origin fetch must be added to `connect-src` there. Big WebAssembly files go through `packedAssets`, which records their SHA-256 for the app and the service worker (`src/sw.js`) to check.
+- GitHub Actions are pinned to commit SHAs. Dependabot opens the updates.
+
 ## Look and feel
 
 - Use the colour tokens from `src/index.css` (`bg-surface`, `text-ink-2`, `bg-accent`, `text-danger`…), never raw Tailwind palette colours, so light and dark mode keep working. Each tool gets its own accent with `accent` in `src/app/toolRegistry.ts`.

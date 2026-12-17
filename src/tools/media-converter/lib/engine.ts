@@ -5,11 +5,15 @@
  * H.264 about 2.5 times faster on a 4-core computer.
  */
 import { FFmpeg } from '@ffmpeg/ffmpeg'
-import { packedFiles, type PackedFiles } from '../../../lib/packedFiles'
+import { packedFiles, readPacked, type PackedFiles } from '../../../lib/packedFiles'
 
 const ROOT = import.meta.env.BASE_URL
 const single = packedFiles(`${ROOT}ffmpeg/${__FFMPEG_VERSION__}/`, 'boxy-ffmpeg')
 const multi = packedFiles(`${ROOT}ffmpeg-mt/${__FFMPEG_MT_VERSION__}/`, 'boxy-ffmpeg-mt')
+const CACHE = new Map([
+  [single, 'boxy-ffmpeg'],
+  [multi, 'boxy-ffmpeg-mt'],
+])
 
 /** Threads need SharedArrayBuffer, which only isolated pages have */
 export function canUseThreads(): boolean {
@@ -21,19 +25,28 @@ export function engineFiles(threads = canUseThreads()): PackedFiles {
   return threads ? multi : single
 }
 
+/** Unpacked blob: URLs, made once per file and kept for the whole visit */
+const blobUrls = new Map<string, Promise<string>>()
+
 /**
  * URL of one of the engine's files. The service worker unpacks the cached
- * .gz files; without it (private windows, some browsers) they're unpacked
- * here into blob: URLs.
+ * .gz files; without it (private windows, some browsers) they're checked and
+ * unpacked here into blob: URLs.
  */
-async function fileUrl(files: PackedFiles, name: string, type: string): Promise<string> {
+function fileUrl(files: PackedFiles, name: string, type: string): Promise<string> {
   const url = `${files.base}${name}`
-  if (import.meta.env.DEV || navigator.serviceWorker?.controller) return url
-  const gzUrl = `${url}.gz`
-  const cached = 'caches' in window ? await caches.match(gzUrl) : undefined
-  const res = cached ?? (await fetch(gzUrl))
-  if (!res.ok) throw new Error(`Couldn't load ${name} (${res.status})`)
-  let bytes: Blob = await res.blob()
+  if (import.meta.env.DEV || navigator.serviceWorker?.controller) return Promise.resolve(url)
+  let made = blobUrls.get(url)
+  if (!made) {
+    made = unpack(`${url}.gz`, CACHE.get(files)!, type)
+    blobUrls.set(url, made)
+    made.catch(() => blobUrls.delete(url))
+  }
+  return made
+}
+
+async function unpack(gzUrl: string, cache: string, type: string): Promise<string> {
+  let bytes = new Blob([await readPacked(gzUrl, cache)])
   // Unpack, unless the browser already did (when the host sent it with Content-Encoding)
   const head = new Uint8Array(await bytes.slice(0, 2).arrayBuffer())
   if (head[0] === 0x1f && head[1] === 0x8b)
@@ -63,7 +76,14 @@ export async function startEngine(threads = canUseThreads()): Promise<Engine> {
   const ffmpeg = new FFmpeg()
   const engine = { ffmpeg, threaded: threads }
   running = engine
-  await ffmpeg.load({ coreURL, wasmURL, workerURL })
+  try {
+    await ffmpeg.load({ coreURL, wasmURL, workerURL })
+  } catch (e) {
+    // Don't leave a half-started worker holding its memory
+    if (running === engine) stopEngine()
+    else ffmpeg.terminate()
+    throw e
+  }
   return engine
 }
 

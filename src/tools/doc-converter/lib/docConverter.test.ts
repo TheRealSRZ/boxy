@@ -305,3 +305,66 @@ describe('PDF to Word settings', () => {
     expect(docxName('scan:01.pdf')).toBe('scan-01.docx')
   })
 })
+
+// ---- Hostile files, from the security audit ----
+
+describe('hostile documents', () => {
+  it('lists fonts in linear time when tags never close', async () => {
+    const zip = new JSZip()
+    zip.file('word/document.xml', '<w:rFonts w:ascii="a"'.repeat(40_000))
+    zip.file('word/fontTable.xml', '<w:font w:name="a">'.repeat(40_000))
+    const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
+    const start = performance.now()
+    await readDocumentFonts(bytes)
+    // Was seconds per MB before the fix, growing with the square of the size
+    expect(performance.now() - start).toBeLessThan(1500)
+  })
+
+  it('still finds embedded fonts in the font table', async () => {
+    const zip = new JSZip()
+    zip.file('word/document.xml', '<w:rFonts w:ascii="Foo"/><w:rFonts w:ascii="Bar"/>')
+    zip.file(
+      'word/fontTable.xml',
+      '<w:fonts><w:font w:name="Foo"><w:embedRegular r:id="1"/></w:font><w:font w:name="Bar"></w:font></w:fonts>',
+    )
+    const fonts = await readDocumentFonts(await zip.generateAsync({ type: 'uint8array' }))
+    expect(fonts).toEqual([
+      { name: 'Foo', embedded: true },
+      { name: 'Bar', embedded: false },
+    ])
+  })
+
+  it('gives up on a part that unpacks too big (a ZIP bomb)', async () => {
+    const zip = new JSZip()
+    zip.file('word/document.xml', ' '.repeat(40 * 1024 * 1024))
+    const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
+    expect(bytes.length).toBeLessThan(200_000)
+    expect(await readDocumentFonts(bytes)).toBeNull()
+  })
+
+  it('refuses a WOFF table that unpacks bigger than it says', async () => {
+    const { deflateSync } = await import('node:zlib')
+    const packed = deflateSync(new Uint8Array(4 * 1024 * 1024))
+    const woff = new Uint8Array(64 + packed.length)
+    const view = new DataView(woff.buffer)
+    woff.set([0x77, 0x4f, 0x46, 0x46]) // wOFF
+    view.setUint32(4, 0x00010000)
+    view.setUint16(12, 1)
+    view.setUint32(44, 0x676c7966) // glyf
+    view.setUint32(48, 64)
+    view.setUint32(52, packed.length)
+    view.setUint32(56, packed.length + 10)
+    woff.set(packed, 64)
+    await expect(toSfnt(woff)).rejects.toThrow()
+  })
+
+  it("doesn't throw on a damaged font file", () => {
+    expect(fontFamilies(new TextEncoder().encode('true'))).toEqual([])
+  })
+
+  it('names PDFs safely for a ZIP', () => {
+    const name = pdfName('..\\..\\evil.docx')
+    expect(name).toMatch(/\.pdf$/)
+    expect(name).not.toMatch(/[\\/]/)
+  })
+})

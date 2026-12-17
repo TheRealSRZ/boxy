@@ -117,3 +117,10 @@ export function fillPattern(pattern: string, values: Record<string, string | num
 export function pad(n: number, total: number): string {
   return String(n).padStart(String(total).length, '0')
 }
+
+/**
+ * The most pages a PDF may have here. A 1 KB PDF can claim millions of pages
+ * (one page listed over and over), which would freeze the tab building lists.
+ */
+export const MAX_PAGES = 10_000
+export const TOO_MANY_PAGES = `This PDF has more than ${MAX_PAGES.toLocaleString('en')} pages, too many to open here.`

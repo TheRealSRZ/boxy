@@ -22,3 +22,8 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Secrets: Vite builds VITE_* variables into the public site
+.env
+.env.*
+!.env.example

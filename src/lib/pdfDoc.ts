@@ -13,6 +13,7 @@ import {
   type PDFObject,
   type PDFPage,
 } from '@cantoo/pdf-lib'
+import { MAX_PAGES, TOO_MANY_PAGES } from './pages'
 
 /** The PDF has a password, and none or the wrong one was given */
 export class PdfPasswordError extends Error {
@@ -27,6 +28,12 @@ export class PdfReadError extends Error {}
 
 /** Open a PDF for editing. Throws PdfPasswordError or PdfReadError. */
 export async function openPdf(bytes: Uint8Array, password?: string): Promise<PDFDocument> {
+  const doc = await load(bytes, password)
+  if (doc.getPageCount() > MAX_PAGES) throw new PdfReadError(TOO_MANY_PAGES)
+  return doc
+}
+
+async function load(bytes: Uint8Array, password?: string): Promise<PDFDocument> {
   try {
     return await PDFDocument.load(bytes, { updateMetadata: false })
   } catch (e) {
