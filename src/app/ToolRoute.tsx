@@ -8,11 +8,11 @@ import {
   type ReactNode,
 } from 'react'
 import { ArrowLeft, Clock } from 'lucide-react'
-import { Link, useParams } from 'react-router'
+import { Link, Navigate, useParams } from 'react-router'
 import { secondaryButton } from '../lib/formStyles'
 import { ProgressBar } from '../components/ProgressBar'
 import { NotFound } from '../pages/NotFound'
-import { findTool, tools, type Tool } from './toolRegistry'
+import { findTool, movedTools, tools, type Tool } from './toolRegistry'
 
 // One lazy component per ready tool, created once at startup
 const lazyTools = new Map<string, LazyExoticComponent<ComponentType>>(
@@ -47,6 +47,8 @@ class ToolErrorBoundary extends Component<{ children: ReactNode }, { failed: boo
 
 export function ToolRoute() {
   const { toolId } = useParams()
+  const moved = toolId ? movedTools[toolId] : undefined
+  if (moved) return <Navigate to={moved} replace />
   const tool = findTool(toolId)
   if (!tool) return <NotFound />
   const ToolComponent = lazyTools.get(tool.id)

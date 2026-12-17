@@ -3,9 +3,10 @@
  *
  * 1. Makes every page "cross-origin isolated" by adding two headers that
  *    GitHub Pages can't send. Browsers only allow SharedArrayBuffer, which
- *    LibreOffice (DOCX to PDF) needs for its threads, on isolated pages.
- * 2. Serves LibreOffice's files from office/<version>/: they're stored gzipped
- *    (in the "boxy-office" cache once downloaded) and unpacked here.
+ *    LibreOffice (DOCX to PDF) and ffmpeg need for their threads, on isolated pages.
+ * 2. Serves the big WebAssembly programs (LibreOffice from office/<version>/,
+ *    ffmpeg from ffmpeg/ and ffmpeg-mt/): they're stored gzipped (in a cache
+ *    named after the folder once downloaded) and unpacked here.
  *
  * Every response from this site gets the headers; requests to other sites
  * pass through untouched.
@@ -16,7 +17,12 @@ const ISOLATION = {
   'Cross-Origin-Resource-Policy': 'same-origin',
 }
 
-const OFFICE_CACHE = 'boxy-office'
+/** Folder → cache name. src/lib/packedFiles.ts downloads into the same caches. */
+const PACKED = {
+  'office/': 'boxy-office',
+  'ffmpeg/': 'boxy-ffmpeg',
+  'ffmpeg-mt/': 'boxy-ffmpeg-mt',
+}
 
 self.addEventListener('install', () => self.skipWaiting())
 self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()))
@@ -27,13 +33,14 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return
   if (request.cache === 'only-if-cached' && request.mode !== 'same-origin') return
   const scope = new URL(self.registration.scope).pathname
+  const folder = Object.keys(PACKED).find((dir) => url.pathname.startsWith(`${scope}${dir}`))
   if (
+    folder &&
     request.method === 'GET' &&
-    url.pathname.startsWith(`${scope}office/`) &&
     !url.pathname.endsWith('.gz') &&
     !url.pathname.endsWith('.json')
   ) {
-    event.respondWith(officeFile(url))
+    event.respondWith(packedFile(url, PACKED[folder]))
     return
   }
   event.respondWith(fetch(request).then(isolate, () => fetch(request)))
@@ -53,9 +60,9 @@ function isolate(response) {
 
 const TYPES = { wasm: 'application/wasm', js: 'text/javascript', data: 'application/octet-stream' }
 
-async function officeFile(url) {
+async function packedFile(url, cacheName) {
   const gzUrl = `${url.origin}${url.pathname}.gz`
-  const cache = await caches.open(OFFICE_CACHE)
+  const cache = await caches.open(cacheName)
   let response = await cache.match(gzUrl)
   if (!response) response = await fetch(gzUrl)
   if (!response.ok || !response.body) return isolate(response)
