@@ -25,8 +25,8 @@ import {
   FileNameField,
   ProtectSection,
   RemoveButton,
-} from './components/Controls'
-import { SettingsArea, SidePanel, StaleNote, Workspace } from './components/Layout'
+} from '../../components/Controls'
+import { SettingsArea, SidePanel, StaleNote, Workspace } from '../../components/ToolLayout'
 import { PagePreview } from './components/PagePreview'
 import { SortableList } from './components/SortableList'
 import { moveItem } from './lib/list'
@@ -36,8 +36,8 @@ import {
   DEFAULT_IMAGES_OPTIONS,
   type ImagesOptions,
 } from './lib/images'
-import { baseName, safeFileName } from './lib/pages'
-import { applyDocInfo, PAPER, type PaperId } from './lib/pdfDoc'
+import { baseName, safeFileName } from '../../lib/pages'
+import { applyDocInfo, PAPER, type PaperId } from '../../lib/pdfDoc'
 import { prepareImage } from './lib/prepareImage'
 import { imagesPresets, keepPassword } from './presets'
 

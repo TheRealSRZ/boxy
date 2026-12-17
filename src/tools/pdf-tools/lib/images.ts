@@ -10,7 +10,14 @@ import {
   type PDFDocument,
   type PDFImage,
 } from '@cantoo/pdf-lib'
-import { countDocInfo, DEFAULT_DOC_INFO, MM, PAPER, type DocInfo, type PaperId } from './pdfDoc'
+import {
+  countDocInfo,
+  DEFAULT_DOC_INFO,
+  MM,
+  PAPER,
+  type DocInfo,
+  type PaperId,
+} from '../../../lib/pdfDoc'
 
 export interface ImagesOptions {
   /** image = each page is the size of its picture */

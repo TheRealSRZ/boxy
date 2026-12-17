@@ -3,9 +3,14 @@
  * pages onto canvases, for thumbnails and PDF to images.
  */
 import type { PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist'
-import type { Bookmark } from './split'
 
 type PdfJs = typeof import('pdfjs-dist')
+
+/** A top-level bookmark and the page (from 0) it opens */
+export interface Bookmark {
+  title: string
+  page: number
+}
 
 let lib: Promise<PdfJs> | null = null
 /** One worker reads every PDF, rather than one each */
@@ -92,6 +97,39 @@ export function openDoc(file: File, password?: string): Promise<PDFDocumentProxy
     else docs.delete(file)
   })
   return doc
+}
+
+/**
+ * Open a PDF to read its text, fonts and drawings once, not shared with
+ * thumbnails. Font names are kept (fontExtraProperties). Call close() after.
+ */
+export async function openForReading(
+  file: File,
+  password?: string,
+): Promise<{ doc: PDFDocumentProxy; close: () => void }> {
+  const pdfjs = await loadPdfJs()
+  const task = pdfjs.getDocument({
+    data: new Uint8Array(await file.arrayBuffer()),
+    password,
+    worker: sharedWorker ?? undefined,
+    cMapUrl: `${ASSETS}cmaps/`,
+    standardFontDataUrl: `${ASSETS}standard_fonts/`,
+    wasmUrl: `${ASSETS}wasm/`,
+    iccUrl: `${ASSETS}iccs/`,
+    enableXfa: false,
+    fontExtraProperties: true,
+  })
+  const close = () => void task.destroy().catch(() => {})
+  try {
+    return { doc: await task.promise, close }
+  } catch (e) {
+    close()
+    if (e instanceof pdfjs.PasswordException || (e as Error)?.name === 'PasswordException')
+      throw new PdfLockedError(
+        (e as { code?: number }).code === pdfjs.PasswordResponses.INCORRECT_PASSWORD,
+      )
+    throw new Error("This file isn't a PDF, or it's damaged.", { cause: e })
+  }
 }
 
 /** Free the memory pdf.js holds for a file once it's removed from the list */

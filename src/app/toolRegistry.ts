@@ -1,7 +1,6 @@
 import {
   AudioLines,
-  FileInput,
-  FileOutput,
+  FileType2,
   FilePen,
   FileText,
   Film,
@@ -69,6 +68,17 @@ export const tools: Tool[] = [
     load: () => import('../tools/pdf-tools'),
   },
   {
+    id: 'doc-converter',
+    accent: 'indigo',
+    icon: FileType2,
+    name: 'Document converter',
+    description:
+      'Turn Word and Google Docs files into PDFs with the same fonts and layout, or a PDF back into an editable Word file.',
+    milestone: 'M7 + M8',
+    status: 'ready',
+    load: () => import('../tools/doc-converter'),
+  },
+  {
     id: 'media-converter',
     accent: 'amber',
     icon: Film,
@@ -84,24 +94,6 @@ export const tools: Tool[] = [
     name: 'Audio clip editor',
     description: 'Trim, fade and export a clip from a waveform.',
     milestone: 'M6',
-    status: 'planned',
-  },
-  {
-    id: 'docx-to-pdf',
-    accent: 'indigo',
-    icon: FileOutput,
-    name: 'DOCX to PDF',
-    description: 'Turn Word documents into PDFs.',
-    milestone: 'M7',
-    status: 'planned',
-  },
-  {
-    id: 'pdf-to-docx',
-    accent: 'blue',
-    icon: FileInput,
-    name: 'PDF to DOCX',
-    description: 'Turn a PDF into an editable Word file.',
-    milestone: 'M8',
     status: 'planned',
   },
   {

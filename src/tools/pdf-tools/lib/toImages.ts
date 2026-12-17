@@ -1,5 +1,5 @@
 /** PDF to images: settings, sizes and names. No DOM, so it runs in unit tests. */
-import { baseName, fillPattern, pad, safeFileName } from './pages'
+import { baseName, fillPattern, pad, safeFileName } from '../../../lib/pages'
 
 export type ImageFormat = 'jpeg' | 'png' | 'webp'
 

@@ -1,9 +1,9 @@
 import { useState, type ReactNode } from 'react'
 import { inputClass } from '../../../lib/formStyles'
 import { formatBytes } from '../../../lib/format'
-import { pagesOrAll } from '../lib/pages'
-import { UnlockForm } from './Controls'
-import { PdfThumb } from './PdfThumb'
+import { pagesOrAll } from '../../../lib/pages'
+import { UnlockForm } from '../../../components/Controls'
+import { PdfThumb } from '../../../components/PdfThumb'
 import type { PdfItem } from './usePdfFiles'
 
 /** Thumbnail, name and page count of a PDF in a list; a password box when it's locked */

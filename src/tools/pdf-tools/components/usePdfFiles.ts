@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Notify } from '../../../components/toastContext'
 import type { Rotation } from '../lib/merge'
-import { closeDoc, openDoc, PdfLockedError } from '../lib/pdfjs'
+import { closeDoc, openDoc, PdfLockedError } from '../../../lib/pdfjs'
 
 export interface PdfItem {
   id: number

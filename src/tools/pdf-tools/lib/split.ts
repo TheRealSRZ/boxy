@@ -1,6 +1,20 @@
 import { PDFDocument } from '@cantoo/pdf-lib'
-import { baseName, fillPattern, formatPages, pad, parsePages, safeFileName } from './pages'
-import { applyDocInfo, copyDocInfo, DEFAULT_DOC_INFO, openPdf, type DocInfo } from './pdfDoc'
+import {
+  baseName,
+  fillPattern,
+  formatPages,
+  pad,
+  parsePages,
+  safeFileName,
+} from '../../../lib/pages'
+import {
+  applyDocInfo,
+  copyDocInfo,
+  DEFAULT_DOC_INFO,
+  openPdf,
+  type DocInfo,
+} from '../../../lib/pdfDoc'
+import type { Bookmark } from '../../../lib/pdfjs'
 
 export type SplitMode = 'each' | 'every' | 'ranges' | 'pick' | 'bookmarks'
 
@@ -54,11 +68,7 @@ export interface Part {
   name: string
 }
 
-export interface Bookmark {
-  title: string
-  /** 0-based */
-  page: number
-}
+export type { Bookmark } from '../../../lib/pdfjs'
 
 export type Plan = { ok: true; parts: Part[] } | { ok: false; error: string }
 

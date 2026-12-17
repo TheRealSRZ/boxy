@@ -1,5 +1,5 @@
 import { PDFDocument } from '@cantoo/pdf-lib'
-import { pagesOrAll } from './pages'
+import { pagesOrAll } from '../../../lib/pages'
 import {
   addBookmarks,
   applyDocInfo,
@@ -12,7 +12,7 @@ import {
   shownSize,
   type DocInfo,
   type PaperId,
-} from './pdfDoc'
+} from '../../../lib/pdfDoc'
 
 export type Rotation = 0 | 90 | 180 | 270
 

@@ -10,8 +10,15 @@ import {
   pagesOrAll,
   parsePages,
   safeFileName,
-} from './pages'
-import { DEFAULT_DOC_INFO, fitPage, openPdf, PAPER, PdfPasswordError, shownSize } from './pdfDoc'
+} from '../../../lib/pages'
+import {
+  DEFAULT_DOC_INFO,
+  fitPage,
+  openPdf,
+  PAPER,
+  PdfPasswordError,
+  shownSize,
+} from '../../../lib/pdfDoc'
 import { DEFAULT_SPLIT_OPTIONS, planSplit, splitPdf, type SplitOptions } from './split'
 import { DEFAULT_TO_IMAGES_OPTIONS, imageName, pageScale } from './toImages'
 

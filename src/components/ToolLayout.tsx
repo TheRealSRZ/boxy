@@ -1,8 +1,8 @@
 import { RotateCcw, Trash2 } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { HelpTip } from '../../../components/HelpTip'
-import { SettingsTabs, type SettingsTab } from '../../../components/SettingsTabs'
-import { textButton } from '../../../lib/formStyles'
+import { HelpTip } from './HelpTip'
+import { SettingsTabs, type SettingsTab } from './SettingsTabs'
+import { textButton } from '../lib/formStyles'
 
 /** Settings on the left; the file list and the main button stay in view on the right */
 export function Workspace({ main, side }: { main: ReactNode; side: ReactNode }) {
