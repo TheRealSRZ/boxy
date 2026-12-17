@@ -31,12 +31,12 @@ export function Layout() {
               Boxy
             </Link>
             <p
-              title="Nothing is uploaded"
-              className="inline-flex items-center gap-1.5 rounded-full bg-ok-soft p-1.5 text-sm font-medium whitespace-nowrap text-ok sm:px-3 sm:py-1"
+              title="Nothing is uploaded to any server"
+              className="inline-flex items-center gap-1.5 rounded-full bg-ok-soft p-1.5 text-sm font-medium whitespace-nowrap text-ok lg:px-3 lg:py-1"
             >
               <ShieldCheck aria-hidden="true" className="size-4" />
-              {/* Only the shield on phones, so the header stays on one line */}
-              <span className="sr-only sm:not-sr-only">Nothing is uploaded</span>
+              {/* Only the shield on narrower screens, so the header stays on one line */}
+              <span className="sr-only lg:not-sr-only">Nothing is uploaded to any server</span>
             </p>
             <div className="ml-auto flex items-center gap-2 sm:gap-3">
               <OSBadge />
