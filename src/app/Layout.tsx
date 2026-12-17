@@ -1,4 +1,4 @@
-import { Box } from 'lucide-react'
+import { Box, ShieldCheck } from 'lucide-react'
 import { Link, Outlet } from 'react-router'
 import { OSBadge } from '../components/OSBadge'
 import { ThemeToggle } from '../components/ThemeToggle'
@@ -30,6 +30,14 @@ export function Layout() {
               </span>
               Boxy
             </Link>
+            <p
+              title="Nothing is uploaded"
+              className="inline-flex items-center gap-1.5 rounded-full bg-ok-soft p-1.5 text-sm font-medium whitespace-nowrap text-ok sm:px-3 sm:py-1"
+            >
+              <ShieldCheck aria-hidden="true" className="size-4" />
+              {/* Only the shield on phones, so the header stays on one line */}
+              <span className="sr-only sm:not-sr-only">Nothing is uploaded</span>
+            </p>
             <div className="ml-auto flex items-center gap-2 sm:gap-3">
               <OSBadge />
               <ThemeToggle />
