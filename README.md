@@ -11,7 +11,7 @@ Your files never leave your device: no uploads, no accounts, no tracking.
 | --------------------------------- | -------------------------------------------------------------------------------------- | ------- |
 | File renamer                      | Rename one file or a whole batch with patterns, numbering, find/replace                | Ready   |
 | Image converter                   | To WebP, JPG, PNG, AVIF or ICO, from HEIC, TIFF, SVG and more; resize, crop, watermark | Ready   |
-| PDF tools                         | Merge, split, images to PDF, PDF to images                                             | Planned |
+| PDF tools                         | Merge, split, images to PDF, PDF to images; opens password-protected PDFs              | Ready   |
 | Audio/video converter             | Convert between common formats with ffmpeg.wasm                                        | Planned |
 | Audio clip editor                 | Trim, fade and export a clip from a waveform                                           | Planned |
 | DOCX to PDF                       | Convert Word documents to PDF                                                          | Planned |
@@ -46,7 +46,7 @@ Then open the `http://localhost:5173/boxy/` link it prints.
 
 ## Tech stack
 
-Vite, React, TypeScript, Tailwind CSS. Tools will add ffmpeg.wasm, pdf-lib, pdf.js, JSZip and wavesurfer.js as they land.
+Vite, React, TypeScript, Tailwind CSS. PDF tools use pdf-lib (the maintained @cantoo fork) and pdf.js. Tools will add ffmpeg.wasm and wavesurfer.js as they land.
 
 ## Contributing
 

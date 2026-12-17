@@ -105,7 +105,11 @@ export function DropZone({
           {dragging ? (
             'Drop to add'
           ) : compact ? (
-            `Add more ${multiple ? 'files' : 'a file'}`
+            multiple ? (
+              'Add more files'
+            ) : (
+              'Choose another file'
+            )
           ) : (
             <>
               Drop {multiple ? 'files' : 'a file'} here, or{' '}

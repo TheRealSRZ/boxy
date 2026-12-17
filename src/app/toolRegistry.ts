@@ -65,7 +65,8 @@ export const tools: Tool[] = [
     name: 'PDF tools',
     description: 'Merge and split PDFs, turn images into a PDF, or pages into images.',
     milestone: 'M3',
-    status: 'planned',
+    status: 'ready',
+    load: () => import('../tools/pdf-tools'),
   },
   {
     id: 'media-converter',

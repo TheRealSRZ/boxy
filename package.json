@@ -14,6 +14,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@cantoo/pdf-lib": "^2.11.1",
     "@fontsource-variable/atkinson-hyperlegible-mono": "^5.3.1",
     "@fontsource-variable/atkinson-hyperlegible-next": "^5.3.1",
     "@jsquash/avif": "^2.1.1",
@@ -21,6 +22,7 @@
     "heic-to": "^1.6.7",
     "jszip": "^3.10.2",
     "lucide-react": "^1.92.0",
+    "pdfjs-dist": "^6.5.438",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router": "^8.5.4",

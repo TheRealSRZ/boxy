@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useToast } from '../../components/toastContext'
-import { decodeImage, type Decoded } from './decode'
+import { decodeImage, type Decoded } from '../../lib/imageDecode'
 import { render } from './encode'
 import {
   FORMATS,
