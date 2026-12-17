@@ -90,18 +90,21 @@ async function attempt(
     // WORKERFS reads the file in place, so big files aren't copied into memory
     await ffmpeg.mount(FFFSType.WORKERFS, { files: [new File([file], name)] }, IN_DIR)
 
-    // 1. What's in the file
-    await ffmpeg.ffprobe([
-      '-v',
-      'error',
-      '-print_format',
-      'json',
-      '-show_format',
-      '-show_streams',
-      input,
-      '-o',
-      '/probe.json',
-    ])
+    // 1. What's in the file (a file that makes ffprobe spin is stopped, not waited on forever)
+    await ffmpeg.ffprobe(
+      [
+        '-v',
+        'error',
+        '-print_format',
+        'json',
+        '-show_format',
+        '-show_streams',
+        input,
+        '-o',
+        '/probe.json',
+      ],
+      STUCK_MS,
+    )
     let info: MediaInfo
     try {
       info = parseProbe((await ffmpeg.readFile('/probe.json', 'utf8')) as string)

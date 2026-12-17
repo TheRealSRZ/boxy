@@ -4,11 +4,28 @@
  * compressed with zlib, so this unpacks them and writes the usual sfnt layout.
  */
 
-async function inflate(data: Uint8Array): Promise<Uint8Array> {
-  const stream = new Blob([data as Uint8Array<ArrayBuffer>])
+/** Fonts bigger than this unpacked are refused: a small WOFF can unpack to gigabytes */
+const MAX_FONT_BYTES = 64 * 1024 * 1024
+
+/** Unpack a table, stopping as soon as it's longer than it says it is */
+async function inflate(data: Uint8Array, expected: number): Promise<Uint8Array> {
+  const reader = new Blob([data as Uint8Array<ArrayBuffer>])
     .stream()
     .pipeThrough(new DecompressionStream('deflate'))
-  return new Uint8Array(await new Response(stream).arrayBuffer())
+    .getReader()
+  const out = new Uint8Array(expected)
+  let at = 0
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    if (at + value.length > expected) {
+      void reader.cancel()
+      throw new Error('Damaged WOFF table')
+    }
+    out.set(value, at)
+    at += value.length
+  }
+  return out.subarray(0, at)
 }
 
 export function isWoff(data: Uint8Array): boolean {
@@ -25,6 +42,7 @@ export async function woffToSfnt(woff: Uint8Array): Promise<Uint8Array> {
   const flavor = view.getUint32(4)
   const numTables = view.getUint16(12)
   const tables: { tag: number; checksum: number; data: Uint8Array }[] = []
+  let unpacked = 0
   for (let i = 0; i < numTables; i++) {
     const at = 44 + i * 20
     const tag = view.getUint32(at)
@@ -32,8 +50,10 @@ export async function woffToSfnt(woff: Uint8Array): Promise<Uint8Array> {
     const compLength = view.getUint32(at + 8)
     const origLength = view.getUint32(at + 12)
     const checksum = view.getUint32(at + 16)
+    unpacked += origLength
+    if (unpacked > MAX_FONT_BYTES) throw new Error('Font too big')
     const raw = woff.subarray(offset, offset + compLength)
-    const data = compLength < origLength ? await inflate(raw) : raw
+    const data = compLength < origLength ? await inflate(raw, origLength) : raw
     if (data.length !== origLength) throw new Error('Damaged WOFF table')
     tables.push({ tag, checksum, data })
   }

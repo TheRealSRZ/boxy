@@ -93,6 +93,9 @@ const SOURCE_LABEL: Record<FontSource['kind'], string> = {
   missing: 'Missing',
 }
 
+/** The most free-font lookups in one visit */
+const MAX_FONT_LOOKUPS = 40
+
 export function ToPdfMode() {
   const notify = useToast()
   const [isolation, setIsolation] = useState<Isolation | 'checking'>('checking')
@@ -169,6 +172,8 @@ export function ToPdfMode() {
       )
       .flatMap((f) => freeCandidates(f.name))
       .filter((id) => !tried.current.has(id))
+      // A document can list thousands of font names: look up a sensible number
+      .slice(0, Math.max(0, MAX_FONT_LOOKUPS - tried.current.size))
     for (const id of ids) {
       tried.current.add(id)
       void fetchFreeFont(id).then((files) => setFree((m) => new Map(m).set(id, files)))

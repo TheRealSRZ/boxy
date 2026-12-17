@@ -19,6 +19,7 @@ import {
   countAdvanced,
   DEFAULT_OPTIONS,
   needsHash,
+  sameNameKey,
   type FileMeta,
   type RenameOptions,
 } from './logic'
@@ -59,10 +60,13 @@ export default function FileRenamer() {
       const next = new Map(meta)
       for (let i = 0; i < todo.length; i++) {
         if (cancelled) return
-        next.set(
+        // A file that can't be read (too big for memory, removed) just gets no details
+        const read = await readMeta(
           todo[i],
-          await readMeta(todo[i], { hash: wantHash, taken: wantTaken }, next.get(todo[i])),
-        )
+          { hash: wantHash, taken: wantTaken },
+          next.get(todo[i]),
+        ).catch(() => ({ ...next.get(todo[i]), hash: '', taken: undefined }))
+        next.set(todo[i], read)
         setReading({ done: i + 1, total: todo.length })
       }
       if (!cancelled) {
@@ -88,9 +92,9 @@ export default function FileRenamer() {
     })
     if (source.kind !== 'folder') return r
     // In a folder, a file can't take the name of a sub-folder either
-    const folders = new Set(source.folderNames.map((n) => n.toLowerCase()))
+    const folders = new Set(source.folderNames.map(sameNameKey))
     for (const row of r.rows)
-      if (folders.has(row.next.toLowerCase()) && !row.issues.includes('duplicate'))
+      if (folders.has(sameNameKey(row.next)) && !row.issues.includes('duplicate'))
         row.issues.push('duplicate')
     return { ...r, ok: r.ok && r.rows.every((row) => row.issues.length === 0) }
   }, [files, options, source, meta])

@@ -3,6 +3,7 @@
  * pages onto canvases, for thumbnails and PDF to images.
  */
 import type { PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist'
+import { MAX_PAGES, TOO_MANY_PAGES } from './pages'
 
 type PdfJs = typeof import('pdfjs-dist')
 
@@ -74,8 +75,9 @@ export function openDoc(file: File, password?: string): Promise<PDFDocumentProxy
       iccUrl: `${ASSETS}iccs/`,
       enableXfa: false,
     })
+    let opened: PDFDocumentProxy
     try {
-      return await task.promise
+      opened = await task.promise
     } catch (e) {
       if (e instanceof pdfjs.PasswordException || (e as Error)?.name === 'PasswordException')
         throw new PdfLockedError(
@@ -83,6 +85,8 @@ export function openDoc(file: File, password?: string): Promise<PDFDocumentProxy
         )
       throw new Error("This file isn't a PDF, or it's damaged.", { cause: e })
     }
+    if (opened.numPages > MAX_PAGES) throw new Error(TOO_MANY_PAGES)
+    return opened
   })()
   const close = () => {
     closed = true
@@ -120,8 +124,9 @@ export async function openForReading(
     fontExtraProperties: true,
   })
   const close = () => void task.destroy().catch(() => {})
+  let doc: PDFDocumentProxy
   try {
-    return { doc: await task.promise, close }
+    doc = await task.promise
   } catch (e) {
     close()
     if (e instanceof pdfjs.PasswordException || (e as Error)?.name === 'PasswordException')
@@ -130,6 +135,11 @@ export async function openForReading(
       )
     throw new Error("This file isn't a PDF, or it's damaged.", { cause: e })
   }
+  if (doc.numPages > MAX_PAGES) {
+    close()
+    throw new Error(TOO_MANY_PAGES)
+  }
+  return { doc, close }
 }
 
 /** Free the memory pdf.js holds for a file once it's removed from the list */
@@ -175,6 +185,9 @@ export async function inTurn<T>(job: () => Promise<T>): Promise<T> {
   }
 }
 
+const MAX_CANVAS_SIDE = 16_384
+const MAX_CANVAS_AREA = 16_777_216
+
 export interface RenderOptions {
   /** 1 = 72 DPI */
   scale: number
@@ -190,7 +203,16 @@ export async function renderPage(
   { scale, transparent = false, annotations = true, signal }: RenderOptions,
 ): Promise<HTMLCanvasElement> {
   const pdfjs = await loadPdfJs()
-  const viewport = page.getViewport({ scale })
+  // Keep the canvas within what browsers allow (16 megapixels, 16384 px a side):
+  // a page can claim to be 1 × 10,000,000 points
+  const base = page.getViewport({ scale: 1 })
+  const fit = Math.min(
+    scale,
+    MAX_CANVAS_SIDE / Math.max(base.width, 1),
+    MAX_CANVAS_SIDE / Math.max(base.height, 1),
+    Math.sqrt(MAX_CANVAS_AREA / Math.max(base.width * base.height, 1)),
+  )
+  const viewport = page.getViewport({ scale: fit })
   const canvas = document.createElement('canvas')
   canvas.width = Math.max(1, Math.floor(viewport.width))
   canvas.height = Math.max(1, Math.floor(viewport.height))

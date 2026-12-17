@@ -396,18 +396,27 @@ export function globToRegExp(glob: string): RegExp {
 
 // Characters Windows, macOS and Linux can't all store in a file name
 // oxlint-disable-next-line no-control-regex
-const ILLEGAL = /[\\/:*?"<>|\u0000-\u001f]/g
-const RESERVED = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i
+const ILLEGAL = /[\\/:*?"<>|\u0000-\u001f\u007f-\u009f]/g
+// Direction marks can make a name look like something else: a<RTLO>gpj.exe shows as aexe.jpg
+const BIDI = /[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g
+// Windows treats these as devices whatever the extension (CON.tar.gz, "nul .txt")
+const RESERVED = /^(con|prn|aux|nul|conin\$|conout\$|com[1-9¹²³]|lpt[1-9¹²³])$/i
 
 /** Make a name safe to save on any OS. */
 export function sanitize(filename: string): string {
   let out = filename
     .replace(ILLEGAL, '_')
+    .replace(BIDI, '')
     .replace(/[. ]+$/, '')
     .trim()
-  const [base, ext] = splitName(out)
-  if (RESERVED.test(base)) out = `${base}_${ext ? `.${ext}` : ''}`
+  const first = out.split('.')[0]
+  if (RESERVED.test(first.trimEnd())) out = `${first.trimEnd()}_${out.slice(first.length)}`
   return out
+}
+
+/** Names as Windows and macOS compare them: ignoring case and how accents are written */
+export function sameNameKey(name: string): string {
+  return name.normalize('NFC').toLowerCase()
 }
 
 const EXT_ALIASES: Record<string, string> = {
@@ -660,32 +669,31 @@ export function computeRenames(
 
   if (adv.autoFixDuplicates) {
     // Skipped files keep their names, so they claim theirs first
-    const taken = new Set(rows.filter((r) => r.skipped).map((r) => r.next.toLowerCase()))
+    const taken = new Set(rows.filter((r) => r.skipped).map((r) => sameNameKey(r.next)))
     for (const r of rows) {
       if (r.skipped) continue
-      if (taken.has(r.next.toLowerCase())) {
+      if (taken.has(sameNameKey(r.next))) {
         const [b, e] = splitName(r.next)
         let k = 2
         let candidate = r.next
         do candidate = `${b} (${k++})${e ? `.${e}` : ''}`
-        while (taken.has(candidate.toLowerCase()))
+        while (taken.has(sameNameKey(candidate)))
         r.next = candidate
         r.changed = r.next !== r.original
         r.deduped = true
       }
-      taken.add(r.next.toLowerCase())
+      taken.add(sameNameKey(r.next))
     }
   }
 
   // Flag clashes the way Windows and macOS see them: case-insensitively
   const counts = new Map<string, number>()
-  for (const r of rows)
-    counts.set(r.next.toLowerCase(), (counts.get(r.next.toLowerCase()) ?? 0) + 1)
+  for (const r of rows) counts.set(sameNameKey(r.next), (counts.get(sameNameKey(r.next)) ?? 0) + 1)
   for (const r of rows) {
     // A blank name, or only an extension left (".jpg") when the original had a name
     if (r.next === '' || (r.next.startsWith('.') && !r.original.startsWith('.')))
       r.issues.push('empty')
-    if ((counts.get(r.next.toLowerCase()) ?? 0) > 1) r.issues.push('duplicate')
+    if ((counts.get(sameNameKey(r.next)) ?? 0) > 1) r.issues.push('duplicate')
     if (new TextEncoder().encode(r.next).length > 255) r.issues.push('too-long')
   }
 

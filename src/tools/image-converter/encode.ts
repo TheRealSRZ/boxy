@@ -1,4 +1,4 @@
-import type { Decoded } from '../../lib/imageDecode'
+import { DecodeError, MAX_PIXELS, type Decoded } from '../../lib/imageDecode'
 import { applyTransparency } from './transparency'
 import {
   cssFilter,
@@ -22,6 +22,11 @@ type Canvas = OffscreenCanvas | HTMLCanvasElement
 type Ctx = OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D
 
 function makeCanvas(w: number, h: number): Canvas {
+  // Canvases this big would use gigabytes and can crash the tab
+  if (w * h > MAX_PIXELS)
+    throw new DecodeError(
+      'The result would be too big (over 100 megapixels). Choose a smaller size.',
+    )
   if (typeof OffscreenCanvas !== 'undefined') return new OffscreenCanvas(w, h)
   const c = document.createElement('canvas')
   c.width = w

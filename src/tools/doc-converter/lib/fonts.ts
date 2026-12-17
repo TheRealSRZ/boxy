@@ -34,13 +34,54 @@ function decodeXml(s: string): string {
  * fonts can't be listed without opening them in LibreOffice.
  */
 export async function readDocumentFonts(bytes: Uint8Array): Promise<DocFont[] | null> {
-  let zip: JSZip
   try {
-    zip = await JSZip.loadAsync(bytes)
+    return await listFonts(await JSZip.loadAsync(bytes))
   } catch {
+    // Not a ZIP, damaged, or a part too big to read: LibreOffice will still try
     return null
   }
-  const read = async (name: string) => (await zip.file(name)?.async('string')) ?? ''
+}
+
+/** The most text read from one part of a document; more is refused (a ZIP bomb) */
+const MAX_PART_CHARS = 32 * 1024 * 1024
+
+/** JSZip's streaming reader (in JSZip, missing from its types) */
+interface PartStream {
+  on(event: 'data', fn: (chunk: string) => void): PartStream
+  on(event: 'error', fn: (e: Error) => void): PartStream
+  on(event: 'end', fn: () => void): PartStream
+  pause(): PartStream
+  resume(): PartStream
+}
+
+/** Read a part of the ZIP as text, giving up once it's too big */
+function readPart(zip: JSZip, name: string): Promise<string> {
+  const file = zip.file(name)
+  if (!file) return Promise.resolve('')
+  return new Promise((resolve, reject) => {
+    const chunks: string[] = []
+    let size = 0
+    const stream = (
+      file as unknown as { internalStream(type: 'string'): PartStream }
+    ).internalStream('string')
+    stream
+      .on('data', (chunk: string) => {
+        size += chunk.length
+        if (size > MAX_PART_CHARS) {
+          stream.pause()
+          reject(new Error(`${name} is too big`))
+        } else chunks.push(chunk)
+      })
+      .on('error', reject)
+      .on('end', () => resolve(chunks.join('')))
+      .resume()
+  })
+}
+
+// These patterns use [^<>] rather than [^>], and the font table is split
+// rather than matched lazily, so text with no closing > or tag takes linear time.
+async function listFonts(zip: JSZip): Promise<DocFont[] | null> {
+  const read = (name: string) => readPart(zip, name)
 
   // OpenDocument (.odt)
   if (zip.file('content.xml')) {
@@ -50,10 +91,10 @@ export async function readDocumentFonts(bytes: Uint8Array): Promise<DocFont[] | 
         .filter((n) => n.startsWith('Fonts/'))
         .map((n) => n.toLowerCase()),
     )
-    const names = attr(xml, /<style:font-face[^>]*svg:font-family="([^"]+)"/g).map((n) =>
+    const names = attr(xml, /<style:font-face\b[^<>]*svg:font-family="([^"]+)"/g).map((n) =>
       n.replace(/^['"]|['"]$/g, ''),
     )
-    const embeddedFamilies = attr(xml, /<svg:font-face-uri[^>]*xlink:href="Fonts\/([^"]+)"/g)
+    const embeddedFamilies = attr(xml, /<svg:font-face-uri\b[^<>]*xlink:href="Fonts\/([^"]+)"/g)
     return unique(names).map((name) => ({
       name,
       embedded:
@@ -74,7 +115,7 @@ export async function readDocumentFonts(bytes: Uint8Array): Promise<DocFont[] | 
   const minor = theme.match(/<a:minorFont>\s*<a:latin typeface="([^"]*)"/)?.[1] ?? ''
 
   const used: string[] = []
-  for (const tag of xml.matchAll(/<w:rFonts\b([^>]*)\/?>/g)) {
+  for (const tag of xml.matchAll(/<w:rFonts\b([^<>]*)>/g)) {
     const a = tag[1]
     for (const key of ['ascii', 'hAnsi']) {
       const direct = a.match(new RegExp(`w:${key}="([^"]+)"`))?.[1]
@@ -88,8 +129,12 @@ export async function readDocumentFonts(bytes: Uint8Array): Promise<DocFont[] | 
 
   const table = await read('word/fontTable.xml')
   const embedded = new Set<string>()
-  for (const f of table.matchAll(/<w:font w:name="([^"]+)"[^>]*>([\s\S]*?)<\/w:font>/g))
-    if (/<w:embed(Regular|Bold|Italic|BoldItalic)\b/.test(f[2])) embedded.add(decodeXml(f[1]))
+  for (const part of table.split(/<w:font\b/).slice(1)) {
+    const name = /^[^<>]*?\sw:name="([^"]+)"/.exec(part)?.[1]
+    const body = part.split('</w:font>')[0]
+    if (name && /<w:embed(Regular|Bold|Italic|BoldItalic)\b/.test(body))
+      embedded.add(decodeXml(name))
+  }
 
   return unique(used).map((name) => ({ name, embedded: embedded.has(name) }))
 }
@@ -240,6 +285,15 @@ export async function toSfnt(data: Uint8Array): Promise<Uint8Array | null> {
 
 /** The family names in a font file's name table (e.g. "Calibri") */
 export function fontFamilies(data: Uint8Array): string[] {
+  try {
+    return readFamilies(data)
+  } catch {
+    // A damaged font: treated as one with no names, so it's reported, not dropped silently
+    return []
+  }
+}
+
+function readFamilies(data: Uint8Array): string[] {
   const view = new DataView(data.buffer, data.byteOffset, data.byteLength)
   const offsets: number[] = []
   if (String.fromCharCode(...data.subarray(0, 4)) === 'ttcf') {

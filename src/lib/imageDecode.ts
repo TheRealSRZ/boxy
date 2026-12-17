@@ -36,11 +36,23 @@ function loadImg(url: string): Promise<HTMLImageElement> {
 }
 
 /**
+ * The biggest picture opened: 100 megapixels (400 MB once decoded). A tiny
+ * file can claim to be far bigger, and building canvases that size would
+ * crash the tab.
+ */
+export const MAX_PIXELS = 100_000_000
+/** SVGs can be drawn at any size, so a huge declared size is scaled down to this */
+export const MAX_SVG_SIDE = 8192
+
+const TOO_BIG = 'This image is too big to open here (over 100 megapixels).'
+
+/**
  * SVGs need a size to be drawn. Use width/height when they're plain numbers,
  * otherwise the viewBox, otherwise 512 px wide.
  */
 export function svgSize(text: string): { width: number; height: number } {
-  const tag = /<svg\b[^>]*>/i.exec(text)?.[0] ?? ''
+  // [^<>] keeps this linear on text like <svg<svg<svg… with no >
+  const tag = /<svg\b[^<>]*>/i.exec(text)?.[0] ?? ''
   const attr = (n: string) => new RegExp(`\\s${n}\\s*=\\s*["']([^"']*)["']`, 'i').exec(tag)?.[1]
   const px = (v?: string) => {
     if (!v || !/^\s*[\d.]+\s*(px)?\s*$/i.test(v)) return undefined
@@ -65,14 +77,18 @@ export function svgSize(text: string): { width: number; height: number } {
       h = 512
     }
   }
-  return { width: Math.max(1, Math.round(w)), height: Math.max(1, Math.round(h)) }
+  const shrink = Math.min(1, MAX_SVG_SIDE / Math.max(w, h))
+  return {
+    width: Math.max(1, Math.round(w * shrink)),
+    height: Math.max(1, Math.round(h * shrink)),
+  }
 }
 
 async function decodeSvg(file: File): Promise<Decoded> {
   const text = await file.text()
   const { width, height } = svgSize(text)
   // Give the SVG an explicit size so every browser draws it the same way
-  const sized = text.replace(/<svg\b([^>]*)>/i, (_, attrs: string) => {
+  const sized = text.replace(/<svg\b([^<>]*)>/i, (_, attrs: string) => {
     const rest = attrs.replace(/\s(width|height)\s*=\s*["'][^"']*["']/gi, '')
     return `<svg width="${width}" height="${height}"${rest}>`
   })
@@ -110,11 +126,18 @@ async function decodeTiff(file: File): Promise<Decoded> {
     const area = (f: typeof a) => Number(f['t256']) * Number(f['t257'])
     return area(b) > area(a) ? b : a
   })
+  // Check the claimed size before decoding: a 138-byte TIFF can claim 20000 × 20000
+  if (Number(page['t256']) * Number(page['t257']) > MAX_PIXELS) throw new DecodeError(TOO_BIG)
   UTIF.decodeImage(buf, page)
   const rgba = UTIF.toRGBA8(page)
   if (!page.width || !page.height || rgba.length < page.width * page.height * 4)
     throw new DecodeError('This kind of TIFF compression is not supported.')
-  const data = new ImageData(new Uint8ClampedArray(rgba), page.width, page.height)
+  const pixels = new Uint8ClampedArray(
+    rgba.buffer as ArrayBuffer,
+    rgba.byteOffset,
+    page.width * page.height * 4,
+  )
+  const data = new ImageData(pixels, page.width, page.height)
   return fromBitmap(await createImageBitmap(data), 'tiff')
 }
 
@@ -123,6 +146,15 @@ async function decodeTiff(file: File): Promise<Decoded> {
  * TIFF fall back to bundled decoders that load only when needed.
  */
 export async function decodeImage(file: File, ignoreOrientation = false): Promise<Decoded> {
+  const decoded = await decodeAny(file, ignoreOrientation)
+  if (decoded.width * decoded.height > MAX_PIXELS) {
+    decoded.close()
+    throw new DecodeError(TOO_BIG)
+  }
+  return decoded
+}
+
+async function decodeAny(file: File, ignoreOrientation: boolean): Promise<Decoded> {
   const kind = inputKind(file.name, file.type)
   if (kind === 'svg') return decodeSvg(file)
   let blob: Blob = file

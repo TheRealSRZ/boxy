@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, normalize } from 'node:path'
 import { promisify } from 'node:util'
@@ -107,25 +108,65 @@ const PACKED: Packed[] = [
   },
 ]
 
+const sha256 = (bytes: Buffer | string) => createHash('sha256').update(bytes).digest('hex')
+
+/** The id the app imports the packed files' hashes from (see src/lib/packedFiles.ts) */
+const HASHES_ID = 'virtual:boxy-packed'
+
 /**
  * Big WebAssembly programs (LibreOffice is about 250 MB, ffmpeg 32 MB) ship
  * gzipped to dist/<dir>/<version>/ and the service worker unpacks them. A
  * files.json lists their sizes for the download progress bar. In development
  * they're served from node_modules, gzipped or not.
+ *
+ * Their SHA-256 hashes are built into the app (virtual:boxy-packed) and the
+ * service worker, which both refuse a file that doesn't match: Cache Storage
+ * is shared with every other site on the same origin, so a cached copy can't
+ * be trusted on its own.
  */
 function packedAssets(packs: Packed[]): Plugin {
-  const zipped = new Map<string, Promise<Buffer>>()
+  // Development: gzipped quickly, on demand
+  const quick = new Map<string, Promise<Buffer>>()
   const gz = (pack: Packed, name: string) => {
     const key = `${pack.dir}/${name}`
-    let p = zipped.get(key)
+    let p = quick.get(key)
     if (!p) {
       p = gzip(readFileSync(join(pack.pkg, pack.files[name])), { level: 1 })
-      zipped.set(key, p)
+      quick.set(key, p)
     }
     return p
   }
+  // Build: gzipped once, smallest size, with hashes of both forms
+  let built: Promise<{ path: string; name: string; source: Buffer; hashes: string[] }[]> | null =
+    null
+  const build = () =>
+    (built ??= Promise.all(
+      packs.flatMap((pack) =>
+        Object.entries(pack.files).map(async ([name, from]) => {
+          const raw = readFileSync(join(pack.pkg, from))
+          const source = await gzip(raw, { level: 9 })
+          const path = `${pack.dir}/${pack.version}/${name}`
+          return { path, name, source, hashes: [sha256(source), sha256(raw)] }
+        }),
+      ),
+    ))
+  let serving = false
   return {
     name: 'boxy-packed-assets',
+    configResolved(config) {
+      serving = config.command === 'serve'
+    },
+    resolveId(id) {
+      if (id === HASHES_ID) return `\0${HASHES_ID}`
+    },
+    async load(id) {
+      if (id !== `\0${HASHES_ID}`) return
+      // Development and tests serve the files straight from node_modules
+      if (serving) return 'export const PACKED_SHA256 = {}'
+      const files = await build()
+      const hashes = Object.fromEntries(files.map((f) => [f.path, f.hashes]))
+      return `export const PACKED_SHA256 = ${JSON.stringify(hashes)}`
+    },
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
         const path = req.url?.split('?')[0] ?? ''
@@ -149,7 +190,7 @@ function packedAssets(packs: Packed[]): Plugin {
           })
           return
         }
-        if (!(name in pack.files)) return next()
+        if (!Object.hasOwn(pack.files, name)) return next()
         const type = name.endsWith('.wasm')
           ? 'application/wasm'
           : name.endsWith('.js')
@@ -167,21 +208,75 @@ function packedAssets(packs: Packed[]): Plugin {
       })
     },
     async generateBundle() {
+      const files = await build()
+      for (const f of files)
+        this.emitFile({ type: 'asset', fileName: `${f.path}.gz`, source: f.source })
       for (const pack of packs) {
         const folder = `${pack.dir}/${pack.version}`
-        const files = await Promise.all(
-          Object.entries(pack.files).map(async ([name, from]) => {
-            const source = await gzip(readFileSync(join(pack.pkg, from)), { level: 9 })
-            this.emitFile({ type: 'asset', fileName: `${folder}/${name}.gz`, source })
-            return { name, size: source.length }
-          }),
-        )
+        const listed = files
+          .filter((f) => f.path.startsWith(`${folder}/`))
+          .map((f) => ({ name: f.name, size: f.source.length }))
         this.emitFile({
           type: 'asset',
           fileName: `${folder}/files.json`,
-          source: JSON.stringify({ version: pack.version, files }),
+          source: JSON.stringify({ version: pack.version, files: listed }),
         })
       }
+      // The service worker, with the hashes and the security policy filled in
+      const hashes = Object.fromEntries(files.map((f) => [f.path, f.hashes]))
+      const sw = readFileSync(join(import.meta.dirname, 'src/sw.js'), 'utf8')
+      const filled = sw
+        .replace("/* CSP */ ''", JSON.stringify(`${CSP}; frame-ancestors 'none'`))
+        .replace('/* PACKED_SHA256 */ {}', JSON.stringify(hashes))
+      if (filled === sw || filled.includes('/* CSP */') || filled.includes('/* PACKED_SHA256 */'))
+        this.error('src/sw.js: placeholders not found')
+      this.emitFile({ type: 'asset', fileName: 'sw.js', source: filled })
+    },
+  }
+}
+
+/** The inline script in index.html (sets the theme before first paint), which the policy allows by hash */
+const THEME_SCRIPT = /<script>([\s\S]*?)<\/script>/.exec(
+  readFileSync(join(import.meta.dirname, 'index.html'), 'utf8'),
+)![1]
+
+/**
+ * Content-Security-Policy. Everything runs from this site; the only other
+ * site is jsDelivr, for free fonts in DOCX to PDF (fetched as data). WebAssembly
+ * needs 'wasm-unsafe-eval'; ffmpeg and LibreOffice start their threads from blob: URLs.
+ */
+const CSP = [
+  "default-src 'self'",
+  `script-src 'self' 'wasm-unsafe-eval' blob: 'sha256-${createHash('sha256').update(THEME_SCRIPT).digest('base64')}'`,
+  "worker-src 'self' blob:",
+  "connect-src 'self' blob: data: https://cdn.jsdelivr.net",
+  "img-src 'self' blob: data:",
+  "media-src 'self' blob:",
+  "font-src 'self' blob: data:",
+  "style-src 'self' 'unsafe-inline'",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "form-action 'none'",
+].join('; ')
+
+/** Put the policy in index.html too, for the first visit before the service worker runs */
+function contentSecurityPolicy(): Plugin {
+  return {
+    name: 'boxy-csp',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html) {
+        if (!html.includes(`<script>${THEME_SCRIPT}</script>`))
+          throw new Error('index.html: the theme script changed after the policy hashed it')
+        return [
+          {
+            tag: 'meta',
+            attrs: { 'http-equiv': 'Content-Security-Policy', content: CSP },
+            injectTo: 'head-prepend',
+          },
+        ]
+      },
     },
   }
 }
@@ -190,7 +285,7 @@ function packedAssets(packs: Packed[]): Plugin {
 export default defineConfig({
   // Must match the repo name, or the site loads blank on GitHub Pages
   base: BASE,
-  plugins: [react(), tailwindcss(), pdfjsAssets(), packedAssets(PACKED)],
+  plugins: [react(), tailwindcss(), pdfjsAssets(), packedAssets(PACKED), contentSecurityPolicy()],
   define: {
     __OFFICE_VERSION__: JSON.stringify(OFFICE_VERSION),
     __FFMPEG_VERSION__: JSON.stringify(FFMPEG_VERSION),

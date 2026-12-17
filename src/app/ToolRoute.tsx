@@ -47,7 +47,7 @@ class ToolErrorBoundary extends Component<{ children: ReactNode }, { failed: boo
 
 export function ToolRoute() {
   const { toolId } = useParams()
-  const moved = toolId ? movedTools[toolId] : undefined
+  const moved = toolId && Object.hasOwn(movedTools, toolId) ? movedTools[toolId] : undefined
   if (moved) return <Navigate to={moved} replace />
   const tool = findTool(toolId)
   if (!tool) return <NotFound />
