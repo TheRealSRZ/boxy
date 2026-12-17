@@ -12,10 +12,10 @@ Your files never leave your device: no uploads, no accounts, no tracking.
 | File renamer                      | Rename one file or a whole batch with patterns, numbering, find/replace                | Ready   |
 | Image converter                   | To WebP, JPG, PNG, AVIF or ICO, from HEIC, TIFF, SVG and more; resize, crop, watermark | Ready   |
 | PDF tools                         | Merge, split, images to PDF, PDF to images; opens password-protected PDFs              | Ready   |
+| Document converter                | Word and Google Docs files to PDF with the same fonts, or a PDF to an editable .docx   | Ready   |
 | Audio/video converter             | Convert between common formats with ffmpeg.wasm                                        | Planned |
 | Audio clip editor                 | Trim, fade and export a clip from a waveform                                           | Planned |
-| DOCX to PDF                       | Convert Word documents to PDF                                                          | Planned |
-| PDF to DOCX                       | Extract a PDF's text into an editable Word file                                        | Planned |
+| Video ⇄ GIF                       | Any video to a GIF, or a GIF to an MP4 or WebM video                                   | Planned |
 | yt-dlp command builder (optional) | Builds the right yt-dlp command for your OS; downloads nothing itself                  | Planned |
 
 ## Privacy
@@ -46,7 +46,7 @@ Then open the `http://localhost:5173/boxy/` link it prints.
 
 ## Tech stack
 
-Vite, React, TypeScript, Tailwind CSS. PDF tools use pdf-lib (the maintained @cantoo fork) and pdf.js. Tools will add ffmpeg.wasm and wavesurfer.js as they land.
+Vite, React, TypeScript, Tailwind CSS. PDF tools use pdf-lib (the maintained @cantoo fork) and pdf.js. The document converter runs LibreOffice compiled to WebAssembly, served through a service worker that makes the site cross-origin isolated. Tools will add ffmpeg.wasm and wavesurfer.js as they land.
 
 ## Contributing
 

@@ -1,5 +1,6 @@
 import {
   AudioLines,
+  Clapperboard,
   FileType2,
   FilePen,
   FileText,
@@ -94,6 +95,15 @@ export const tools: Tool[] = [
     name: 'Audio clip editor',
     description: 'Trim, fade and export a clip from a waveform.',
     milestone: 'M6',
+    status: 'planned',
+  },
+  {
+    id: 'video-gif',
+    accent: 'blue',
+    icon: Clapperboard,
+    name: 'Video ⇄ GIF',
+    description: 'Turn any video into a GIF, or a GIF into an MP4 or WebM video.',
+    milestone: 'M10',
     status: 'planned',
   },
   {
