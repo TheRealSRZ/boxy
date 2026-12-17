@@ -1,6 +1,5 @@
 import {
   AudioLines,
-  Clapperboard,
   FileType2,
   FilePen,
   FileText,
@@ -84,9 +83,11 @@ export const tools: Tool[] = [
     accent: 'amber',
     icon: Film,
     name: 'Audio/video converter',
-    description: 'Convert MP4, WebM, MP3, WAV and more with ffmpeg.wasm.',
+    description:
+      'Convert videos and audio between MP4, MOV, WebM, MP3, WAV and more. Turn clips into GIFs, or GIFs into videos.',
     milestone: 'M5',
-    status: 'planned',
+    status: 'ready',
+    load: () => import('../tools/media-converter'),
   },
   {
     id: 'audio-editor',
@@ -95,15 +96,6 @@ export const tools: Tool[] = [
     name: 'Audio clip editor',
     description: 'Trim, fade and export a clip from a waveform.',
     milestone: 'M6',
-    status: 'planned',
-  },
-  {
-    id: 'video-gif',
-    accent: 'blue',
-    icon: Clapperboard,
-    name: 'Video ⇄ GIF',
-    description: 'Turn any video into a GIF, or a GIF into an MP4 or WebM video.',
-    milestone: 'M10',
     status: 'planned',
   },
   {
@@ -117,6 +109,11 @@ export const tools: Tool[] = [
     optional: true,
   },
 ]
+
+/** Old addresses that now open part of another tool */
+export const movedTools: Record<string, string> = {
+  'video-gif': '/media-converter?do=to-gif',
+}
 
 export function findTool(id: string | undefined): Tool | undefined {
   return tools.find((t) => t.id === id)

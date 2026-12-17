@@ -4,81 +4,17 @@
  * (about 80 MB) into the browser's cache, then the service worker serves them.
  */
 import type { FontData, WorkerBrowserConverter } from '@matbee/libreoffice-converter/browser'
+import { packedFiles } from '../../../lib/packedFiles'
 
-const BASE = `${import.meta.env.BASE_URL}office/${__OFFICE_VERSION__}/`
-const CACHE = 'boxy-office'
-
-interface Manifest {
-  version: string
-  files: { name: string; size: number }[]
-}
-
-let manifestPromise: Promise<Manifest> | null = null
-function manifest(): Promise<Manifest> {
-  manifestPromise ??= fetch(`${BASE}files.json`).then((r) => {
-    if (!r.ok) throw new Error('files.json')
-    return r.json() as Promise<Manifest>
-  })
-  manifestPromise.catch(() => (manifestPromise = null))
-  return manifestPromise
-}
+const files = packedFiles(`${import.meta.env.BASE_URL}office/${__OFFICE_VERSION__}/`, 'boxy-office')
+const BASE = files.base
 
 /** Download size in bytes, for telling people before they start */
-export async function downloadSize(): Promise<number> {
-  const m = await manifest()
-  return m.files.reduce((s, f) => s + f.size, 0)
-}
-
+export const downloadSize = files.downloadSize
 /** Bytes still to download; 0 once everything is cached */
-export async function bytesToDownload(): Promise<number> {
-  if (!('caches' in window)) return downloadSize()
-  const [m, cache] = await Promise.all([manifest(), caches.open(CACHE)])
-  let left = 0
-  for (const f of m.files) if (!(await cache.match(`${BASE}${f.name}.gz`))) left += f.size
-  return left
-}
-
-/**
- * Download LibreOffice's files into the cache, with progress in bytes. Files
- * from older versions are deleted first.
- */
-export async function downloadOffice(
-  onProgress: (loaded: number, total: number) => void,
-  signal?: AbortSignal,
-): Promise<void> {
-  const m = await manifest()
-  const total = m.files.reduce((s, f) => s + f.size, 0)
-  const cache = await caches.open(CACHE)
-  const current = new Set(m.files.map((f) => new URL(`${BASE}${f.name}.gz`, location.href).href))
-  for (const req of await cache.keys()) if (!current.has(req.url)) await cache.delete(req)
-  let loaded = 0
-  for (const f of m.files) {
-    const url = `${BASE}${f.name}.gz`
-    if (await cache.match(url)) {
-      loaded += f.size
-      onProgress(loaded, total)
-      continue
-    }
-    const res = await fetch(url, { signal, cache: 'no-store' })
-    if (!res.ok || !res.body) throw new Error(`Download failed (${res.status})`)
-    let got = 0
-    const counter = new TransformStream<Uint8Array, Uint8Array>({
-      transform(chunk, controller) {
-        got += chunk.byteLength
-        onProgress(loaded + Math.min(got, f.size), total)
-        controller.enqueue(chunk)
-      },
-    })
-    await cache.put(
-      url,
-      new Response(res.body.pipeThrough(counter), {
-        headers: { 'Content-Type': 'application/gzip' },
-      }),
-    )
-    loaded += f.size
-    onProgress(loaded, total)
-  }
-}
+export const bytesToDownload = files.bytesToDownload
+/** Download LibreOffice's files into the cache, with progress in bytes */
+export const downloadOffice = files.download
 
 let engine: { converter: WorkerBrowserConverter; fonts: string } | null = null
 /** Starts happen one after another, so two can't run at once */
