@@ -1,4 +1,5 @@
-import { inputKind, jpegWithoutOrientation, type InputKind } from './logic'
+/** Open any image the browser or Boxy's bundled decoders can read. Shared by several tools. */
+import { inputKind, jpegWithoutOrientation, type InputKind } from './imageFile'
 
 /** A decoded picture, ready to draw on a canvas */
 export interface Decoded {

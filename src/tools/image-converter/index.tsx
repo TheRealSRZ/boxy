@@ -14,7 +14,7 @@ import {
   textButton,
 } from '../../lib/formStyles'
 import { AdvancedOptions } from './AdvancedOptions'
-import { decodeImage } from './decode'
+import { decodeImage } from '../../lib/imageDecode'
 import { convert, encoderSupport, type Output } from './encode'
 import { LivePreview } from './LivePreview'
 import {

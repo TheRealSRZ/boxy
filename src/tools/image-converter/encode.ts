@@ -1,4 +1,4 @@
-import type { Decoded } from './decode'
+import type { Decoded } from '../../lib/imageDecode'
 import { applyTransparency } from './transparency'
 import {
   cssFilter,
