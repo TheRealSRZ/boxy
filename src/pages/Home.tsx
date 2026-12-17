@@ -1,19 +1,15 @@
-import { ArrowRight, ShieldCheck } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { Link } from 'react-router'
 import { tools } from '../app/toolRegistry'
 
 export function Home() {
   return (
     <>
-      <section className="pb-8 sm:pb-10">
-        <p className="inline-flex items-center gap-1.5 rounded-full bg-ok-soft px-3 py-1 text-sm font-medium text-ok">
-          <ShieldCheck aria-hidden="true" className="size-4" />
-          Nothing is uploaded
-        </p>
-        <h1 className="mt-4 max-w-3xl text-3xl font-semibold tracking-tight sm:text-4xl">
+      <section className="pb-8 text-center sm:pb-10">
+        <h1 className="mx-auto max-w-3xl text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
           Handy file tools, right in your browser
         </h1>
-        <p className="mt-3 max-w-2xl text-lg text-ink-2">
+        <p className="mx-auto mt-3 max-w-2xl text-lg text-balance text-ink-2">
           Free and open source. Everything runs on your device, so your files stay with you.
         </p>
       </section>
