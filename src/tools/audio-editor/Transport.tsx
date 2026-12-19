@@ -306,6 +306,17 @@ function TimeField({
 }) {
   const [draft, setDraft] = useState<string | null>(null)
   const [invalid, setInvalid] = useState(false)
+  const [focused, setFocused] = useState(false)
+  // A refused or half-typed time is dropped when the value changes from elsewhere
+  // (the waveform, the other boxes, an edit), unless someone is typing in this box
+  const [shown, setShown] = useState(value)
+  if (shown !== value) {
+    setShown(value)
+    if (draft !== null && !focused) {
+      setDraft(null)
+      setInvalid(false)
+    }
+  }
   const commit = () => {
     if (draft === null) return
     // Unchanged, or emptied: nothing to do
@@ -336,7 +347,11 @@ function TimeField({
             setDraft(e.target.value)
             setInvalid(false)
           }}
-          onBlur={commit}
+          onFocus={() => setFocused(true)}
+          onBlur={() => {
+            setFocused(false)
+            commit()
+          }}
           onKeyDown={(e) => {
             if (e.key === 'Enter') commit()
             else if (e.key === 'Escape' && draft !== null) {

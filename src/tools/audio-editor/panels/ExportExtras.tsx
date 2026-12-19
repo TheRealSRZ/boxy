@@ -2,13 +2,11 @@ import { Check, Field, Section } from '../../../components/Form'
 import { PresetsPanel } from '../../../components/PresetsPanel'
 import { inputClass } from '../../../lib/formStyles'
 import { EMPTY_TAGS, type Tags } from '../lib/decode'
-import { type ExportOptions } from '../lib/exportPlan'
+import { BITRATE_RANGE, LOSSY } from '../lib/exportPlan'
 import { exportPresets } from '../presets'
 import { SelectField } from './common'
 import { NumField } from './ToneSections'
 import type { PanelProps } from './types'
-
-const LOSSY: ExportOptions['format'][] = ['mp3', 'm4a', 'ogg', 'opus', 'm4r']
 
 const TAG_FIELDS: [keyof Tags, string, string][] = [
   ['title', 'Title', ''],
@@ -32,6 +30,8 @@ export function ExportExtras({
 }: PanelProps) {
   const lossy = LOSSY.includes(o.format)
   const lossless = o.format === 'wav' || o.format === 'flac'
+  // FLAC has no 32-bit float, so a WAV's 32 is written (and shown) as 24
+  const bitDepth = o.format === 'flac' && o.bitDepth === 32 ? 24 : o.bitDepth
   return (
     <>
       <Section
@@ -66,7 +66,7 @@ export function ExportExtras({
         {lossless && (
           <SelectField
             label="Bit depth"
-            value={o.bitDepth}
+            value={bitDepth}
             onChange={(v) => set('bitDepth', v)}
             choices={
               o.format === 'wav'
@@ -83,7 +83,7 @@ export function ExportExtras({
             help="16-bit is plenty for listening. 24-bit or 32-bit float keeps more room for more editing in another app."
           />
         )}
-        {lossless && o.bitDepth !== 32 && (
+        {lossless && bitDepth !== 32 && (
           <div className="flex items-end pb-2">
             <Check
               label="Dither"
@@ -108,8 +108,8 @@ export function ExportExtras({
                   name="Bitrate"
                   value={o.bitrate}
                   onChange={(v) => set('bitrate', v)}
-                  min={o.format === 'opus' ? 6 : 32}
-                  max={o.format === 'opus' ? 256 : 320}
+                  min={BITRATE_RANGE[o.format]?.min ?? 32}
+                  max={BITRATE_RANGE[o.format]?.max ?? 320}
                   step={16}
                   fallback={192}
                 />
