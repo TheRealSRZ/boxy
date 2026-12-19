@@ -5,7 +5,7 @@
  * H.264 about 2.5 times faster on a 4-core computer.
  */
 import { FFmpeg } from '@ffmpeg/ffmpeg'
-import { packedFiles, readPacked, type PackedFiles } from '../../../lib/packedFiles'
+import { packedFiles, readPacked, type PackedFiles } from './packedFiles'
 
 const ROOT = import.meta.env.BASE_URL
 const single = packedFiles(`${ROOT}ffmpeg/${__FFMPEG_VERSION__}/`, 'boxy-ffmpeg')
