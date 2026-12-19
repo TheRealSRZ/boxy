@@ -6,6 +6,8 @@ import {
   vp8,
   x264,
   x265,
+  type FastPlan,
+  type FastVideoCodec,
   type Plan,
   type PlanContext,
 } from './plan'
@@ -29,6 +31,8 @@ export interface VideoOptions {
   rotate: 0 | 90 | 180 | 270
   flip: boolean
   stripMetadata: boolean
+  /** Use the browser's own encoder (WebCodecs) when it can do the job */
+  hardware: boolean
 }
 
 export const DEFAULT_VIDEO: VideoOptions = {
@@ -44,6 +48,7 @@ export const DEFAULT_VIDEO: VideoOptions = {
   rotate: 0,
   flip: false,
   stripMetadata: false,
+  hardware: true,
 }
 
 export const VIDEO_TYPES: Record<VideoFormat, string> = {
@@ -63,6 +68,7 @@ export function countVideoAdvanced(o: VideoOptions): number {
     o.rotate !== 0,
     o.flip,
     o.stripMetadata,
+    !o.hardware,
   ].filter(Boolean).length
 }
 
@@ -182,5 +188,74 @@ export function planVideo(o: VideoOptions, info: MediaInfo, ctx: PlanContext): P
     mime: VIDEO_TYPES[o.format],
     duration: length,
     copied: copyVideo,
+  }
+}
+
+function evenDown(n: number): number {
+  return Math.max(2, Math.floor(n / 2) * 2)
+}
+
+/** WebCodecs quality (0-1) for each level, close to the CRF ffmpeg uses */
+const FAST_QUALITY = { original: 0.88, high: 0.76, balanced: 0.64, small: 0.44 }
+
+/**
+ * The same conversion for the browser's own encoders, or null when only
+ * ffmpeg can do it with these settings. Throws PlanError like planVideo.
+ */
+export function fastVideo(o: VideoOptions, info: MediaInfo): FastPlan | null {
+  // "Slower, smaller file" asks for ffmpeg's thorough encoders
+  if (!o.hardware || o.speed === 'smaller') return null
+  // Checks the settings and the file, and says what gets copied
+  const plan = planVideo(o, info, { threaded: false })
+  const v = info.video!
+  const trim = trimFromText(o.start, o.end)
+  if ('error' in trim) return null
+  const trimmed = trim.start > 0 || trim.length !== null
+
+  let video: FastPlan['video']
+  if (plan.copied) video = { copy: true }
+  else {
+    const sideways = o.rotate === 90 || o.rotate === 270
+    const box = o.size ? fitShortSide(v.width, v.height, o.size) : null
+    const w = box?.w ?? v.width
+    const h = box?.h ?? v.height
+    if (!w || !h) return null
+    const codecs: FastVideoCodec[] =
+      o.format === 'webm' ? ['vp9', 'vp8'] : o.codec === 'h265' ? ['hevc'] : ['avc']
+    video = {
+      copy: false,
+      codecs,
+      // H.264 and friends need even sizes (rounded down, like EVEN_SIZE)
+      width: evenDown(sideways ? h : w),
+      height: evenDown(sideways ? w : h),
+      rotate: o.rotate,
+      flip: o.flip,
+      frameRate: o.fps && v.fps > o.fps + 0.5 ? o.fps : 0,
+      quality: FAST_QUALITY[o.quality],
+    }
+  }
+
+  let audio: FastPlan['audio'] = 'drop'
+  const a = info.audio
+  if (o.audio === 'keep' && a) {
+    audio =
+      o.quality === 'original' && !trimmed && COPY_AUDIO[o.format].includes(a.codec)
+        ? { copy: true }
+        : o.format === 'webm'
+          ? { copy: false, codec: 'opus', bitrate: (AUDIO_KBPS[o.quality] - 32) * 1000 }
+          : { copy: false, codec: 'aac', bitrate: AUDIO_KBPS[o.quality] * 1000 }
+  }
+
+  return {
+    container: o.format,
+    video,
+    audio,
+    trim: trimmed
+      ? { start: trim.start, ...(trim.length !== null ? { end: trim.start + trim.length } : {}) }
+      : null,
+    stripMetadata: o.stripMetadata,
+    ext: plan.ext,
+    mime: plan.mime,
+    duration: plan.duration,
   }
 }

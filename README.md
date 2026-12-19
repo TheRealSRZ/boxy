@@ -45,7 +45,7 @@ Then open the `http://localhost:5173/boxy/` link it prints.
 
 ## Tech stack
 
-Vite, React, TypeScript, Tailwind CSS. PDF tools use pdf-lib (the maintained @cantoo fork) and pdf.js. The document converter runs LibreOffice compiled to WebAssembly, and the audio/video converter runs ffmpeg.wasm (multithreaded where the browser allows). A service worker makes the site cross-origin isolated and unpacks their files. The audio clip editor will add wavesurfer.js.
+Vite, React, TypeScript, Tailwind CSS. PDF tools use pdf-lib (the maintained @cantoo fork) and pdf.js. The document converter runs LibreOffice compiled to WebAssembly, and the audio/video converter runs ffmpeg.wasm (multithreaded where the browser allows), with a fast mode that converts videos with the browser's own encoders (WebCodecs, through Mediabunny) in Chrome, Edge and Opera. A service worker makes the site cross-origin isolated and unpacks their files. The audio clip editor will add wavesurfer.js.
 
 ## Contributing
 

@@ -2,10 +2,12 @@ import { Choices } from '../../components/Controls'
 import { Check, Section } from '../../components/Form'
 import { ConvertPanel, type ModeSpec } from './ConvertPanel'
 import { SelectField, TimeField } from './fields'
+import { hasWebCodecs } from './lib/fastSupport'
 import {
   checkVideo,
   countVideoAdvanced,
   DEFAULT_VIDEO,
+  fastVideo,
   planVideo,
   type VideoFormat,
   type VideoOptions,
@@ -14,6 +16,8 @@ import { videoPresets } from './presets'
 
 export const VIDEO_ACCEPT =
   'video/*,.mp4,.m4v,.mov,.mkv,.webm,.avi,.wmv,.flv,.3gp,.3g2,.mpg,.mpeg,.ts,.mts,.m2ts,.ogv,.vob'
+
+const FAST_AVAILABLE = hasWebCodecs()
 
 const FORMAT_LABEL: Record<VideoFormat, string> = {
   mp4: 'MP4',
@@ -33,6 +37,7 @@ const spec: ModeSpec<VideoOptions> = {
   countAdvanced: countVideoAdvanced,
   check: checkVideo,
   plan: planVideo,
+  fast: fastVideo,
   action: (o, n) =>
     n === 1
       ? `Convert to ${FORMAT_LABEL[o.format]}`
@@ -41,7 +46,7 @@ const spec: ModeSpec<VideoOptions> = {
   settingsHelp:
     'Basic picks the format, quality and size. Advanced cuts a part out, picks the codec and encoding speed, changes the frame rate, turns or flips the picture, and removes sound or hidden details.',
   listHelp:
-    'Each video becomes its own file, named after it. ffmpeg does the converting, right here in your browser. Big videos take a while: the time left shows as it goes.',
+    "Each video becomes its own file, named after it, converted right here in your browser. Where it can, your browser's own video encoder does it (fast mode, often on the graphics chip); otherwise ffmpeg does, which takes longer. The time left shows as it goes.",
   basic: (o, set) => (
     <>
       <Section title="Format">
@@ -122,13 +127,13 @@ const spec: ModeSpec<VideoOptions> = {
           onChange={(v) => v !== 'vp8' && set('codec', v)}
           choices={
             o.format === 'webm'
-              ? [{ id: 'vp8', label: 'VP8 (WebM)' }]
+              ? [{ id: 'vp8', label: 'VP9 or VP8 (WebM)' }]
               : [
                   { id: 'h264', label: 'H.264 (plays everywhere)' },
                   { id: 'h265', label: 'H.265 / HEVC (smaller, slower)' },
                 ]
           }
-          help="H.264 plays on every device. H.265 makes files about half the size at the same quality, but takes several times longer here and older Windows PCs may need an extension to play it. WebM always uses VP8."
+          help="H.264 plays on every device. H.265 makes files about half the size at the same quality, but takes several times longer here and older Windows PCs may need an extension to play it. WebM uses VP9 in fast mode, else VP8."
         />
         <SelectField
           label="Encoding speed"
@@ -139,7 +144,7 @@ const spec: ModeSpec<VideoOptions> = {
             { id: 'balanced', label: 'Balanced' },
             { id: 'smaller', label: 'Slower, smaller file' },
           ]}
-          help="How hard the encoder works to save space. The quality stays the same; only the file size and the wait change."
+          help="How hard the encoder works to save space. The quality stays the same; only the file size and the wait change. Slower, smaller file always uses ffmpeg, not fast mode."
         />
         <SelectField
           label="Frame rate"
@@ -186,6 +191,14 @@ const spec: ModeSpec<VideoOptions> = {
             onChange={(v) => set('stripMetadata', v)}
             help="Takes out the recording date, phone model, GPS location, title and chapters stored inside the file."
           />
+          {FAST_AVAILABLE && (
+            <Check
+              label="Fast mode (use your browser's video encoder)"
+              checked={o.hardware}
+              onChange={(v) => set('hardware', v)}
+              help="Converts with your browser's built-in encoder, usually on the graphics chip: often several times faster. Files may come out a little bigger. Turn it off to always use ffmpeg, or if a video looks wrong."
+            />
+          )}
         </div>
       </Section>
     </>

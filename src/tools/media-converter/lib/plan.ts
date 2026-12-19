@@ -84,3 +84,44 @@ export function even(n: number): number {
 
 /** H.264 and friends need even sizes */
 export const EVEN_SIZE = 'scale=trunc(iw/2)*2:trunc(ih/2)*2'
+
+/**
+ * The same job for the browser's own encoders (WebCodecs), which are much
+ * faster where they work: Chrome, Edge, Opera and other Chromium browsers use
+ * the graphics chip. lib/webcodecs.ts runs it; anything it can't do goes to ffmpeg.
+ */
+export interface FastPlan {
+  container: 'mp4' | 'mov' | 'mkv' | 'webm'
+  /** 'drop' leaves the track out */
+  video: FastVideo | 'drop'
+  audio: FastAudio | 'drop'
+  /** Seconds in the source */
+  trim: { start: number; end?: number } | null
+  stripMetadata: boolean
+  ext: string
+  mime: string
+  /** Expected length of the result in seconds (0 = unknown) */
+  duration: number
+}
+
+export type FastVideoCodec = 'avc' | 'hevc' | 'vp8' | 'vp9'
+
+export type FastVideo =
+  | { copy: true }
+  | {
+      copy: false
+      /** Codecs to try, best first: the first one this browser can encode is used */
+      codecs: FastVideoCodec[]
+      /** Final size, after turning */
+      width: number
+      height: number
+      /** Clockwise, before resizing */
+      rotate: 0 | 90 | 180 | 270
+      flip: boolean
+      /** 0 = keep */
+      frameRate: number
+      /** 0-1, where 1 is the best */
+      quality: number
+    }
+
+export type FastAudio = { copy: true } | { copy: false; codec: 'aac' | 'opus'; bitrate: number }
