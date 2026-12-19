@@ -20,12 +20,12 @@ export class History<T> {
   /** `arrays` lists the sample arrays a state holds (for counting memory) */
   constructor(
     initial: T,
-    private arrays: (state: T) => readonly Float32Array[],
-    private budgetBytes = 1.5 * 1024 ** 3,
+    arrays: (state: T) => readonly Float32Array[],
+    budgetBytes = 1.5 * 1024 ** 3,
   ) {
     void initial
-    void this.arrays
-    void this.budgetBytes
+    void arrays
+    void budgetBytes
   }
 
   get current(): T {
