@@ -94,9 +94,11 @@ export const tools: Tool[] = [
     accent: 'sky',
     icon: AudioLines,
     name: 'Audio clip editor',
-    description: 'Trim, fade and export a clip from a waveform.',
+    description:
+      'Cut, fade, clean up and level a sound on its waveform, add effects and markers, then save it as MP3, WAV, M4A and more.',
     milestone: 'M6',
-    status: 'planned',
+    status: 'ready',
+    load: () => import('../tools/audio-editor'),
   },
   {
     id: 'ytdlp-command',

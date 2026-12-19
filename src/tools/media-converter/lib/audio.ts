@@ -77,7 +77,15 @@ function encoder(format: AudioFormat, q: AudioQuality): string[] {
     case 'ogg':
       return ['-c:a', 'libvorbis', '-q:a', { high: '8', balanced: '6', small: '3' }[q]]
     case 'opus':
-      return ['-c:a', 'libopus', '-b:a', { high: '192k', balanced: '128k', small: '64k' }[q]]
+      // Stereo libopus at complexity 5+ crashes the browser tab in this ffmpeg.wasm build
+      return [
+        '-c:a',
+        'libopus',
+        '-b:a',
+        { high: '192k', balanced: '128k', small: '64k' }[q],
+        '-compression_level',
+        '4',
+      ]
     case 'flac':
       return ['-c:a', 'flac', '-compression_level', '8']
     case 'wav':
