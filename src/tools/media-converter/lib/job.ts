@@ -1,13 +1,27 @@
 /** Converting one file: start ffmpeg, read the file's details, run, collect the result */
 import { FFFSType } from '@ffmpeg/ffmpeg'
 import { canUseThreads, startEngine, stopEngine, type Engine } from './engine'
-import { PlanError, type Plan, type PlanContext } from './plan'
+import { hasWebCodecs } from './fastSupport'
+import { PlanError, type FastPlan, type Plan, type PlanContext } from './plan'
 import { logTime, parseProbe, type MediaInfo } from './probe'
 
 export interface JobResult {
   blob: Blob
-  plan: Plan
+  ext: string
+  /** The video was copied without re-encoding */
+  copied: boolean
   info: MediaInfo
+  /** Which converter made it */
+  engine: 'webcodecs' | 'ffmpeg'
+}
+
+export interface Job {
+  /** Turns the file's details into ffmpeg arguments; may throw PlanError */
+  plan: (info: MediaInfo, ctx: PlanContext) => Plan
+  /** The same job for the browser's own encoders, or null when only ffmpeg can do it */
+  fast?: (info: MediaInfo) => FastPlan | null
+  /** Called once before ffmpeg is first needed, to download it */
+  prepare: () => Promise<void>
 }
 
 /** ffmpeg stopped with an error; `reason` is a sentence for people */
@@ -46,15 +60,22 @@ export function explain(log: string[]): string {
 }
 
 /**
- * Convert `file`. `plan` turns the file's details into ffmpeg arguments; it
- * may throw PlanError. Progress goes from 0 to 1.
+ * Convert `file`, the fast way (the browser's own encoders) when the job and
+ * the browser allow it, else with ffmpeg. Progress goes from 0 to 1.
  */
 export async function convert(
   file: File,
-  plan: (info: MediaInfo, ctx: PlanContext) => Plan,
+  job: Job,
   onProgress: (fraction: number) => void,
   signal: AbortSignal,
 ): Promise<JobResult> {
+  if (job.fast) {
+    const result = await attemptFast(file, job.fast, onProgress, signal)
+    if (result) return result
+  }
+  await job.prepare()
+  if (signal.aborted) throw new CancelledError()
+  const plan = job.plan
   const threads = canUseThreads()
   try {
     return await attempt(file, plan, onProgress, signal, threads)
@@ -154,12 +175,56 @@ async function attempt(
     onProgress(1)
     return {
       blob: new Blob([data as Uint8Array<ArrayBuffer>], { type: plan.mime }),
-      plan,
+      ext: plan.ext,
+      copied: Boolean(plan.copied),
       info,
+      engine: 'ffmpeg',
     }
   } finally {
     signal.removeEventListener('abort', onAbort)
     // A fresh engine for every file: frees the memory straight away
     if (engine) stopEngine()
+  }
+}
+
+/**
+ * The fast way, or null when this file, these settings or this browser need
+ * ffmpeg. A crash half way also gives null, so ffmpeg gets a go.
+ */
+async function attemptFast(
+  file: File,
+  makePlan: (info: MediaInfo) => FastPlan | null,
+  onProgress: (fraction: number) => void,
+  signal: AbortSignal,
+): Promise<JobResult | null> {
+  if (!hasWebCodecs()) return null
+  // Loaded only when used, so browsers without WebCodecs don't download it
+  const fast = await import('./webcodecs').catch(() => null)
+  if (!fast) return null
+  const source = await fast.openFast(file)
+  if (!source) return null
+  try {
+    const { info } = source
+    if (!info.video && !info.audio) return null
+    // A PlanError here (like a start after the end) is the same with ffmpeg, so it's shown
+    const plan = makePlan(info)
+    if (!plan) return null
+    const blob = await fast.runFast(source, plan, onProgress, signal)
+    return {
+      blob,
+      ext: plan.ext,
+      copied: plan.video !== 'drop' && plan.video.copy,
+      info,
+      engine: 'webcodecs',
+    }
+  } catch (e) {
+    if (signal.aborted) throw new CancelledError()
+    if (e instanceof PlanError) throw e
+    if (e instanceof fast.NotFast) console.info(`${e.message}; using ffmpeg`)
+    else console.warn("The browser's encoder failed; trying ffmpeg", e)
+    onProgress(0)
+    return null
+  } finally {
+    source.dispose()
   }
 }

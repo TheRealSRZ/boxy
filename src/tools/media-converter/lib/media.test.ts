@@ -5,7 +5,7 @@ import { explain } from './job'
 import { PlanError } from './plan'
 import { logTime, parseProbe, type MediaInfo } from './probe'
 import { formatTime, parseTime, trimFromLength, trimFromText, trimmedLength } from './time'
-import { countVideoAdvanced, DEFAULT_VIDEO, planVideo } from './video'
+import { countVideoAdvanced, DEFAULT_VIDEO, fastVideo, planVideo } from './video'
 
 const st = { threaded: false }
 const mt = { threaded: true }
@@ -193,5 +193,70 @@ describe('errors', () => {
       /couldn't be read/,
     )
     expect(explain(['Output file #0 does not contain any stream'])).toMatch(/right kind of track/)
+  })
+})
+
+describe('fast mode (WebCodecs) plans', () => {
+  it('copies what ffmpeg would copy', () => {
+    const plan = fastVideo(DEFAULT_VIDEO, h264)!
+    expect(plan.video).toEqual({ copy: true })
+    expect(plan.audio).toEqual({ copy: true })
+    expect(plan.trim).toBeNull()
+    expect(plan.container).toBe('mp4')
+  })
+  it('re-encodes with even sizes, turned and trimmed', () => {
+    const plan = fastVideo(
+      {
+        ...DEFAULT_VIDEO,
+        quality: 'balanced',
+        size: 720,
+        rotate: 90,
+        flip: true,
+        start: '2',
+        end: '6',
+      },
+      { ...h264, video: { ...h264.video!, width: 1921, height: 1081 } },
+    )!
+    expect(plan.video).toMatchObject({
+      copy: false,
+      codecs: ['avc'],
+      width: 720,
+      height: 1280,
+      rotate: 90,
+      flip: true,
+    })
+    expect(plan.audio).toEqual({ copy: false, codec: 'aac', bitrate: 128_000 })
+    expect(plan.trim).toEqual({ start: 2, end: 6 })
+    expect(plan.duration).toBe(4)
+  })
+  it('rounds odd sizes down to even ones', () => {
+    const odd = { ...h264, video: { ...h264.video!, width: 1921, height: 1081 } }
+    const plan = fastVideo({ ...DEFAULT_VIDEO, quality: 'high' }, odd)!
+    expect(plan.video).toMatchObject({ width: 1920, height: 1080 })
+  })
+  it('uses VP9, else VP8, and Opus for WebM', () => {
+    const plan = fastVideo({ ...DEFAULT_VIDEO, format: 'webm', quality: 'high' }, h264)!
+    expect(plan.video).toMatchObject({ copy: false, codecs: ['vp9', 'vp8'] })
+    expect(plan.audio).toEqual({ copy: false, codec: 'opus', bitrate: 160_000 })
+  })
+  it('only lowers the frame rate', () => {
+    const plan = fastVideo({ ...DEFAULT_VIDEO, quality: 'high', fps: 60 }, h264)!
+    expect(plan.video).toMatchObject({ frameRate: 0 })
+    const lower = fastVideo({ ...DEFAULT_VIDEO, quality: 'high', fps: 24 }, h264)!
+    expect(lower.video).toMatchObject({ frameRate: 24 })
+  })
+  it('drops sound and hidden details when asked', () => {
+    const plan = fastVideo({ ...DEFAULT_VIDEO, audio: 'remove', stripMetadata: true }, h264)!
+    expect(plan.audio).toBe('drop')
+    expect(plan.stripMetadata).toBe(true)
+  })
+  it('leaves slow, thorough encodes and switched-off fast mode to ffmpeg', () => {
+    expect(fastVideo({ ...DEFAULT_VIDEO, speed: 'smaller' }, h264)).toBeNull()
+    expect(fastVideo({ ...DEFAULT_VIDEO, hardware: false }, h264)).toBeNull()
+    expect(countVideoAdvanced({ ...DEFAULT_VIDEO, hardware: false })).toBe(1)
+  })
+  it('gives the same errors as ffmpeg', () => {
+    expect(() => fastVideo({ ...DEFAULT_VIDEO, start: '20' }, h264)).toThrow(PlanError)
+    expect(() => fastVideo(DEFAULT_VIDEO, { ...h264, video: undefined })).toThrow(PlanError)
   })
 })

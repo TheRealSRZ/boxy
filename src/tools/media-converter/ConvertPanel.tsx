@@ -26,8 +26,9 @@ import { ensureIsolated, type Isolation } from '../../lib/isolation'
 import { baseName } from '../../lib/pages'
 import type { PresetStore } from '../../lib/presets'
 import { engineFiles } from './lib/engine'
+import { hasWebCodecs } from './lib/fastSupport'
 import { CancelledError, convert, JobError } from './lib/job'
-import { PlanError, type Plan, type PlanContext } from './lib/plan'
+import { PlanError, type FastPlan, type Plan, type PlanContext } from './lib/plan'
 import { readPreview, type Preview } from './lib/preview'
 import type { MediaInfo } from './lib/probe'
 
@@ -48,6 +49,8 @@ export interface ModeSpec<O extends object> {
   /** Settings that can't work, as a sentence, or null */
   check: (o: O) => string | null
   plan: (o: O, info: MediaInfo, ctx: PlanContext) => Plan
+  /** The same job for the browser's own encoders (much faster), or null when it needs ffmpeg */
+  fast?: (o: O, info: MediaInfo) => FastPlan | null
   /** The main button, e.g. "Convert to MP4" */
   action: (o: O, count: number) => string
   zipName: string
@@ -64,7 +67,9 @@ interface Result {
   name: string
   url: string
   copied: boolean
-  /** Length of the source, from ffmpeg */
+  /** Made by the browser's own encoder rather than ffmpeg */
+  fast: boolean
+  /** Length of the source */
   duration: number
 }
 
@@ -87,6 +92,9 @@ type Step =
 const BIG_FILE = 1024 ** 3
 
 let nextId = 1
+
+/** ffmpeg couldn't be downloaded */
+class DownloadError extends Error {}
 
 export function ConvertPanel<O extends object>({ spec }: { spec: ModeSpec<O> }) {
   const notify = useToast()
@@ -180,11 +188,13 @@ export function ConvertPanel<O extends object>({ spec }: { spec: ModeSpec<O> }) 
     const used = options
     const controller = new AbortController()
     abort.current = controller
-    let stage: 'download' | 'convert' = 'download'
-    try {
-      const files = engineFiles()
-      const left = await files.bytesToDownload().catch(() => 1)
-      if (left > 0) {
+    // ffmpeg is downloaded only when a file needs it: the browser's own encoders may do them all
+    let ready: Promise<void> | null = null
+    const prepare = () =>
+      (ready ??= (async () => {
+        const files = engineFiles()
+        const left = await files.bytesToDownload().catch(() => 1)
+        if (left <= 0) return
         const total = await files.downloadSize()
         setStep({ step: 'download', loaded: total - left, total })
         await files.download(
@@ -192,8 +202,10 @@ export function ConvertPanel<O extends object>({ spec }: { spec: ModeSpec<O> }) 
           controller.signal,
         )
         setNeedDownload(0)
-      }
-      stage = 'convert'
+      })().catch((e: unknown) => {
+        throw new DownloadError(String(e))
+      }))
+    try {
       let failed = 0
       for (const [index, it] of list.entries()) {
         if (controller.signal.aborted) break
@@ -201,9 +213,17 @@ export function ConvertPanel<O extends object>({ spec }: { spec: ModeSpec<O> }) 
         setStep({ step: 'convert', index, total: list.length, fraction: 0, started })
         patch(it.id, { state: 'converting', error: undefined })
         try {
-          const { blob, plan, info } = await convert(
+          const fastPlan = spec.fast
+          const { blob, ext, copied, info, engine } = await convert(
             it.file,
-            (info, ctx) => spec.plan(used, info, ctx),
+            {
+              plan: (info, ctx) => spec.plan(used, info, ctx),
+              fast: fastPlan && ((info) => fastPlan(used, info)),
+              prepare: async () => {
+                await prepare()
+                setStep({ step: 'convert', index, total: list.length, fraction: 0, started })
+              },
+            },
             (fraction) =>
               setStep({ step: 'convert', index, total: list.length, fraction, started }),
             controller.signal,
@@ -213,13 +233,16 @@ export function ConvertPanel<O extends object>({ spec }: { spec: ModeSpec<O> }) 
             state: 'done',
             result: {
               blob,
-              name: `${baseName(it.file.name)}.${plan.ext}`,
+              name: `${baseName(it.file.name)}.${ext}`,
               url: URL.createObjectURL(blob),
-              copied: Boolean(plan.copied),
+              copied,
+              fast: engine === 'webcodecs',
               duration: info.duration,
             },
           })
         } catch (e) {
+          // Without ffmpeg no other file can be converted either
+          if (e instanceof DownloadError) throw e
           if (e instanceof CancelledError || controller.signal.aborted) {
             patch(it.id, { state: it.result ? 'done' : 'waiting' })
             break
@@ -256,23 +279,26 @@ export function ConvertPanel<O extends object>({ spec }: { spec: ModeSpec<O> }) 
           })
       }
     } catch (e) {
-      if (controller.signal.aborted) return
+      setItems((prev) =>
+        prev.map((i) => (i.state === 'converting' ? { ...i, state: 'waiting' } : i)),
+      )
+      if (controller.signal.aborted) {
+        notify({ kind: 'info', id: spec.id, title: 'Stopped converting' })
+        return
+      }
       console.error(e)
       const offline = !navigator.onLine
       notify({
         kind: 'error',
         id: spec.id,
         title:
-          stage === 'download' || offline
+          e instanceof DownloadError || offline
             ? "Couldn't download the converter"
             : "Couldn't start the converter",
         detail: offline
           ? "You're offline. Connect once to download it; after that it works offline."
           : 'Check your connection and try again. If it keeps failing, reload the page.',
       })
-      setItems((prev) =>
-        prev.map((i) => (i.state === 'converting' ? { ...i, state: 'waiting' } : i)),
-      )
     } finally {
       abort.current = null
       setStep({ step: 'idle' })
@@ -293,7 +319,9 @@ export function ConvertPanel<O extends object>({ spec }: { spec: ModeSpec<O> }) 
 
   const downloadNote =
     needDownload && needDownload > 0
-      ? `The first conversion downloads the converter (${formatBytes(needDownload)}) once. After that it starts in a second, even offline.`
+      ? spec.fast && hasWebCodecs()
+        ? `Most videos convert in fast mode, with your browser's own encoder. Others need the full converter (${formatBytes(needDownload)}), downloaded once the first time.`
+        : `The first conversion downloads the converter (${formatBytes(needDownload)}) once. After that it starts in a second, even offline.`
       : null
 
   if (items.length === 0)
@@ -501,6 +529,7 @@ function FileRow({
                 </span>{' '}
                 · {formatBytes(result.blob.size)}
                 {result.copied ? ' · copied, not re-encoded' : ''}
+                {result.fast && !result.copied ? ' · fast mode' : ''}
               </span>
               <button
                 type="button"
