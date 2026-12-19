@@ -167,7 +167,15 @@ export function planVideo(o: VideoOptions, info: MediaInfo, ctx: PlanContext): P
     const copyAudio = o.quality === 'original' && !trimmed && COPY_AUDIO[o.format].includes(a.codec)
     if (copyAudio) args.push('-c:a', 'copy')
     else if (o.format === 'webm')
-      args.push('-c:a', 'libopus', '-b:a', `${AUDIO_KBPS[o.quality] - 32}k`)
+      // Complexity 5+ on stereo crashes the tab in this ffmpeg.wasm build
+      args.push(
+        '-c:a',
+        'libopus',
+        '-b:a',
+        `${AUDIO_KBPS[o.quality] - 32}k`,
+        '-compression_level',
+        '4',
+      )
     else args.push('-c:a', 'aac', '-b:a', `${AUDIO_KBPS[o.quality]}k`)
   } else args.push('-an')
 

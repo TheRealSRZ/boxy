@@ -1,6 +1,6 @@
 /** Converting one file: start ffmpeg, read the file's details, run, collect the result */
 import { FFFSType } from '@ffmpeg/ffmpeg'
-import { canUseThreads, startEngine, stopEngine, type Engine } from './engine'
+import { canUseThreads, startEngine, stopEngine, type Engine } from '../../../lib/ffmpegEngine'
 import { hasWebCodecs } from './fastSupport'
 import { PlanError, type FastPlan, type Plan, type PlanContext } from './plan'
 import { logTime, parseProbe, type MediaInfo } from './probe'

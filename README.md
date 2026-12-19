@@ -14,7 +14,7 @@ Your files never leave your device: no uploads, no accounts, no tracking.
 | PDF tools                         | Merge, split, images to PDF, PDF to images; opens password-protected PDFs              | Ready   |
 | Document converter                | Word and Google Docs files to PDF with the same fonts, or a PDF to an editable .docx   | Ready   |
 | Audio/video converter             | Video to MP4, WebM, MKV or MOV; audio to MP3, WAV, M4A, FLAC; video ⇄ GIF              | Ready   |
-| Audio clip editor                 | Trim, fade and export a clip from a waveform                                           | Planned |
+| Audio clip editor                 | Cut, fade, clean up and level a sound on its waveform; effects, markers; MP3, WAV, M4A | Ready   |
 | yt-dlp command builder (optional) | Builds the right yt-dlp command for your OS; downloads nothing itself                  | Planned |
 
 ## Privacy
@@ -45,7 +45,7 @@ Then open the `http://localhost:5173/boxy/` link it prints.
 
 ## Tech stack
 
-Vite, React, TypeScript, Tailwind CSS. PDF tools use pdf-lib (the maintained @cantoo fork) and pdf.js. The document converter runs LibreOffice compiled to WebAssembly, and the audio/video converter runs ffmpeg.wasm (multithreaded where the browser allows), with a fast mode that converts videos with the browser's own encoders (WebCodecs, through Mediabunny) in Chrome, Edge and Opera. A service worker makes the site cross-origin isolated and unpacks their files. The audio clip editor will add wavesurfer.js.
+Vite, React, TypeScript, Tailwind CSS. PDF tools use pdf-lib (the maintained @cantoo fork) and pdf.js. The document converter runs LibreOffice compiled to WebAssembly, and the audio/video converter runs ffmpeg.wasm (multithreaded where the browser allows), with a fast mode that converts videos with the browser's own encoders (WebCodecs, through Mediabunny) in Chrome, Edge and Opera. A service worker makes the site cross-origin isolated and unpacks their files. The audio clip editor draws its own waveform and edits in plain JavaScript, using ffmpeg.wasm for odd formats, speed, pitch and noise reduction.
 
 ## Contributing
 
