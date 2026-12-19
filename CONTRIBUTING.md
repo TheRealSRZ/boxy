@@ -20,6 +20,7 @@ Thanks for helping out. Boxy is a static site: every tool must run fully in the 
 Files people open here are untrusted. The site is on a `<user>.github.io` origin it shares with the owner's other Pages sites, so localStorage and Cache Storage aren't private to Boxy either.
 
 - Render file names, metadata and document text as React text. Never use `dangerouslySetInnerHTML` or `innerHTML`, and never put file content in an `href`.
+- The Markdown viewer is the one place a file becomes HTML: it goes through `rehype-sanitize` (GitHub's allowlist, in `src/tools/markdown-viewer/lib/schema.ts`) and is turned into React elements, never `innerHTML`. Its links and images go through its own components: web links open in a new tab, `javascript:` and other schemes are dropped, and web images load only after the person agrees. Diagrams are shown as `<img>` SVGs, which can't run scripts.
 - Check the size a file claims before allocating for it (see `MAX_PIXELS` in `src/lib/imageDecode.ts` and `MAX_PAGES` in `src/lib/pages.ts`), and cap anything that unpacks (ZIP parts, WOFF tables).
 - Regular expressions that run on file content must take linear time: use `[^<>]*` rather than `[^>]*` or lazy `[\s\S]*?` scans over XML.
 - Name downloads and ZIP entries through `safeName` in `src/lib/download.ts` (it's applied in `downloadBlob` and `zipFiles`).

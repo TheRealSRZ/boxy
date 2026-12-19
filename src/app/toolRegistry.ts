@@ -1,5 +1,6 @@
 import {
   AudioLines,
+  BookOpenText,
   FileType2,
   FilePen,
   FileText,
@@ -99,6 +100,17 @@ export const tools: Tool[] = [
     milestone: 'M6',
     status: 'ready',
     load: () => import('../tools/audio-editor'),
+  },
+  {
+    id: 'markdown-viewer',
+    accent: 'blue',
+    icon: BookOpenText,
+    name: 'Markdown viewer',
+    description:
+      'Read .md files the way GitHub shows them, with Boxy colours, callouts, maths and diagrams. Edit, then save as Markdown, HTML or PDF.',
+    milestone: 'M10',
+    status: 'ready',
+    load: () => import('../tools/markdown-viewer'),
   },
   {
     id: 'ytdlp-command',

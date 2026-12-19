@@ -242,7 +242,9 @@ const THEME_SCRIPT = /<script>([\s\S]*?)<\/script>/.exec(
 
 /**
  * Content-Security-Policy. Everything runs from this site; the only other
- * site is jsDelivr, for free fonts in DOCX to PDF (fetched as data). WebAssembly
+ * site is jsDelivr, for free fonts in DOCX to PDF (fetched as data). Images
+ * may come from any https: site, because Markdown files point to web images
+ * (badges, screenshots); the Markdown viewer asks before loading them. WebAssembly
  * needs 'wasm-unsafe-eval'; ffmpeg and LibreOffice start their threads from blob: URLs.
  */
 const CSP = [
@@ -250,7 +252,7 @@ const CSP = [
   `script-src 'self' 'wasm-unsafe-eval' blob: 'sha256-${createHash('sha256').update(THEME_SCRIPT).digest('base64')}'`,
   "worker-src 'self' blob:",
   "connect-src 'self' blob: data: https://cdn.jsdelivr.net",
-  "img-src 'self' blob: data:",
+  "img-src 'self' blob: data: https:",
   "media-src 'self' blob:",
   "font-src 'self' blob: data:",
   "style-src 'self' 'unsafe-inline'",
